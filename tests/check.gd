@@ -105,6 +105,7 @@ func run() -> void:
 	await walk(["walk_up"], 50)
 	check(absf(actor.position.y + 147) < 1, "Puerta cerrada sólida")
 	check(not door.prompt(actor).is_empty(), "Aviso cerca de la puerta")
+	actor.get_node("Combat").inventory.add("key", 1)
 	await walk(["interact"], 2)
 	check(door.is_open and door.get_node("Collision").disabled and not door.get_node("Occluder").visible, "Apertura y oclusión")
 	await walk(["interact"], 2)

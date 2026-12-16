@@ -46,6 +46,7 @@ func run() -> void:
 
 func host() -> void:
 	# Leave the door open and the host's torch off before the first join.
+	hall.door.locked = false
 	actor.position = Vector2(-40, -132)
 	actor.face(Vector2.DOWN)
 	actor.controls.emit(Vector2.ZERO, Vector2.DOWN, true, true)

@@ -95,5 +95,18 @@
     "visual": "Capturas reales de anfitrión e invitado.",
     "image": "mcp-piloto.png",
     "alt": "Captura del invitado tomada por Godot MCP con los dos jugadores conectados."
+  },
+  {
+    "version": "0.6.0",
+    "date": "2026-12-16",
+    "status": "Jugable",
+    "title": "Hacer sitio en el inventario",
+    "text": "Cada jugador organiza una cuadrícula de 6 × 4, gira objetos y reparte recursos al soltarlos. La pistola conserva su cargador.",
+    "decision": "El anfitrión confirma cada operación para conservar las cantidades cuando los jugadores compiten por una recogida.",
+    "auto": "Validada la recogida parcial, la transferencia, la cerradura, la recarga y la reconexión en ENet.",
+    "visual": "Arrastre revisado en solitario e inventarios comprobados en dos ventanas.",
+    "pending": "Evaluar capacidad y ritmo de gestión en una partida entre dos equipos.",
+    "image": "inventario-06.png",
+    "alt": "Inventario del invitado con munición girada y la pistola recibida del anfitrión equipada con cuatro cartuchos."
   }
 ]

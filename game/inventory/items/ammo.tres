@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/inventory/item_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/items/ammo.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "ammo"
+title = "Munición"
+description = "Cartuchos de pistola. La reserva se consume al completar la recarga."
+icon = ExtResource("2")
+category = "ammo"
+width = 2
+height = 1
+rotatable = true
+stack_limit = 24
+actions = PackedStringArray("examine", "split", "drop")

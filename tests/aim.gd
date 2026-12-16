@@ -29,7 +29,7 @@ func run() -> void:
 			enemy.health = 100
 			enemy.collision_layer = 2
 			var c = player.get_node("Combat")
-			c.magazine = 6
+			c.inventory.set_magazine(6)
 			c.cooldown = 0.0
 			await physics_frame
 			var cursor: Vector2 = enemy.global_position + Vector2(0, height)

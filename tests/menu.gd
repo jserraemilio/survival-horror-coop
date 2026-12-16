@@ -31,8 +31,8 @@ func run() -> void:
 	var combat = actor.get_node("Combat")
 	actor.position = Vector2(30, 25)
 	combat.health = 0
-	combat.magazine = 1
-	combat.reserve = 2
+	combat.inventory.set_magazine(1)
+	combat.inventory.consume("ammo", combat.reserve - 2)
 	combat.reload_left = 1.0
 	actor.torch.visible = false
 	room.enemy.hurt(room.enemy.max_health)

@@ -14,18 +14,26 @@ El primer encuentro añade una pistola, munición limitada y una criatura lenta 
 
 La criatura anuncia el golpe, se compromete con una dirección y queda expuesta durante la recuperación. El jugador puede apartarse con el movimiento habitual. Los impactos frenan brevemente su marcha. La intención es que la distancia ganada sirva para recargar, cambiar de posición o dejar espacio al compañero.
 
-La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado. Si este vuelve, aparece de nuevo en el vestíbulo y recibe el estado actual de la puerta. Falta validar la experiencia en dos equipos.
+La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado. Si este vuelve, aparece de nuevo en el vestíbulo con la vida y el inventario guardados para el puesto J2. Se sincronizan los recursos del suelo y la puerta. Falta validar la experiencia en dos equipos.
 
 La primera prueba consiste en seguir el rastro hasta la puerta y volver a oscuras. Interesa comprobar si se entiende dónde caminar, si se distingue qué bloquea el paso y si el personaje sigue siendo legible al pasar detrás del mobiliario.
+
+## Inventario espacial confirmado
+
+El inventario toma como referencia la organización espacial del maletín de Resident Evil 4. Cada jugador gestiona su propia cuadrícula de 6 × 4. El tamaño configurable de cada objeto, su orientación y los límites de pila condicionan lo que cabe. Al recoger se rellenan primero las pilas compatibles y después se prueban huecos y orientaciones. Las piezas existentes conservan su posición.
+
+La pistola ocupa 3 × 2, la munición 2 × 1, el botiquín 2 × 2, la llave 1 × 1 y la nota 2 × 1. La pistola conserva su cargador al cambiar de manos. La reserva sale de las pilas del inventario cuando termina la recarga. El botiquín se consume al curar, la llave se gasta al abrir por primera vez y la nota se puede examinar para leerla.
+
+Abrir el inventario deja al personaje expuesto. Para compartir recursos, se puede soltar una pila o una porción separada sobre suelo libre. El anfitrión decide quién recoge primero, cuánto cabe y qué cambia de manos. La capacidad inicial, la curación y los límites de pila son provisionales. Queda por probar cómo afectan al ritmo y a las decisiones entre dos personas.
 
 ## Alcance confirmado para más adelante
 
 - Validar las partidas entre dos equipos y evaluar el retardo de los controles del invitado.
-- Exploración de estancias conectadas, inventario limitado, puzles y cooperación.
+- Exploración de estancias conectadas, puzles y cooperación.
 - Encuentros con criaturas y decisiones tácticas sobre munición y otros recursos escasos.
 
 ## Preguntas de diseño
 
 El bucle principal sigue pendiente. Una primera hipótesis sería explorar juntos, separarse para alcanzar dos mecanismos y reagruparse al abrir un acceso. Probar primero si ambos pueden comunicarse y entender los cambios de luz y de puerta desde cámaras distintas.
 
-Queda por decidir si conviene incentivar la separación, qué se comparte del inventario, cómo se recupera a un compañero y qué consecuencias tiene quedarse sin luz. Ninguna de estas opciones se da por aprobada.
+Queda por decidir si conviene incentivar la separación, qué recursos merece la pena repartirse, cómo se recupera a un compañero y qué consecuencias tiene quedarse sin luz. Ninguna de estas opciones se da por aprobada.

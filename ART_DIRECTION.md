@@ -29,6 +29,8 @@ La segunda estancia y la criatura usan formas y colores deliberadamente provisio
 
 El disparo desplaza brevemente el cuerpo del superviviente. La criatura levanta los brazos y dibuja un arco ámbar a ras de suelo antes de golpear. La postura y el color del arco cambian durante el golpe y la recuperación se reconoce por la postura encorvada.
 
+La cuadrícula de inventario se muestra sobre la partida atenuada. Fondo madera oscura, borde de latón y siluetas de objeto originales con píxeles grandes. Los iconos giran y escalan con la huella de cada objeto. El verde marca una colocación válida y el granate una inválida. El arma equipada lleva una etiqueta y los objetos del escenario se señalan con un anillo a ras de suelo.
+
 ## Cómo evaluar la siguiente pasada
 
 En cooperativo, el triángulo sobre el personaje local y el indicador de conexión comparten color. J1 usa ámbar y J2 azul claro. La ropa y el haz de J2 tienen un matiz frío provisional para distinguirlo a distancia.

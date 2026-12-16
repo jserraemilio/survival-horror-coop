@@ -40,15 +40,23 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 - [x] Preparación, golpe y recuperación, con rutas alrededor del mobiliario y la puerta. Se esquiva mediante el movimiento habitual.
 - [x] El invitado puede mostrar el disparo inmediatamente. El anfitrión confirma el daño y la munición una sola vez por solicitud de disparo.
 
+## Implementado · 0.6.0
+
+- [x] Cuadrícula individual configurable, arrastre, rotación, pilas con límites y recogida parcial.
+- [x] Pistola con cargador por instancia, reserva en la cuadrícula, botiquín, llave y nota.
+- [x] Objetos visibles en el escenario y transferencia al soltarlos. La llave abre el acceso al rellano.
+- [x] Inventario, recursos del suelo, consumo y cerradura autoritativos para ENet. Recuperación del puesto J2 y reinicio del encuentro.
+- [x] Pruebas de geometría, interfaz, conservación de recursos y sincronización entre procesos.
+
 ## Siguiente prueba propuesta
 
 El menú de opciones permite reiniciar el encuentro en solitario o desde la ventana del anfitrión en cooperativo. La acción restaura la escena y conserva la conexión y el audio local.
 
-Jugar en dos equipos en la misma red. Evaluar el retardo de J2 y la estabilidad al abrir y cruzar la puerta con los dos personajes. La prueba por Internet queda pendiente.
+Jugar en dos equipos en la misma red. Evaluar el retardo de J2, el tiempo que se permanece expuesto al reorganizar la cuadrícula y las decisiones al repartir munición y botiquines. La prueba por Internet queda pendiente.
 
 ## Pendiente de evaluar
 
 - Legibilidad de la silueta detrás de muebles altos y precisión de los oclusores 2D a la altura de la mano.
 - Percepción de velocidad, intensidad del haz y comodidad del seguimiento de cámara.
 - Segunda estancia, primer puzle cooperativo y bucle de exploración. El orden depende de la prueba de red.
-- Animaciones definitivas, sonido, criaturas, combate, recursos, inventario y progresión quedan para iteraciones futuras.
+- Animaciones definitivas, sonido, criaturas y progresión quedan para iteraciones futuras. Balancear daño, tiempos de ataque y distribución de recursos tras probar un recorrido completo.

@@ -1,0 +1,129 @@
+extends Node
+
+const MARKER := preload("res://game/inventory/pickup_marker.gd")
+const CATALOG := preload("res://game/inventory/item_catalog.gd")
+const REACH := 37.0
+
+var hall: Node2D
+var rows: Dictionary = {}
+var markers: Dictionary = {}
+var next_id := 1
+var revision := 0
+
+func reset() -> void:
+	for id in markers.keys():
+		_remove_marker(id)
+	rows.clear()
+	next_id = 1
+	add("key", 1, Vector2(-4, -85))
+	add("medkit", 1, Vector2(-95, 29))
+	add("ammo", 18, Vector2(68, 34))
+	add("note", 1, Vector2(-52, 74))
+	add("ammo", 24, Vector2(83, -256))
+	add("medkit", 1, Vector2(-84, -272))
+
+func add(kind: String, amount: int, at: Vector2, state := {}) -> void:
+	var row := {"id": next_id, "kind": kind, "count": amount, "at": at, "state": state.duplicate(true)}
+	rows[next_id] = row
+	_add_marker(row)
+	next_id += 1
+	revision += 1
+
+func _add_marker(row: Dictionary) -> void:
+	var marker := MARKER.new()
+	marker.kind = row.kind
+	marker.position = row.at
+	marker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	hall.get_node("Objects").add_child(marker)
+	markers[row.id] = marker
+
+func _remove_marker(id: int) -> void:
+	var marker: Node2D = markers[id]
+	marker.hide()
+	marker.queue_free()
+	markers.erase(id)
+
+func apply(data: Array) -> void:
+	for row in data:
+		if not markers.has(row.id):
+			_add_marker(row)
+	var latest := {}
+	for row in data:
+		latest[row.id] = row
+	for id in markers.keys():
+		if not latest.has(id):
+			_remove_marker(id)
+	rows = latest
+
+func highlight(id: int) -> void:
+	for key in markers:
+		var marker = markers[key]
+		if marker.highlighted != (key == id):
+			marker.highlighted = key == id
+			marker.queue_redraw()
+
+func accessible(actor: CharacterBody2D, row: Dictionary) -> bool:
+	return actor.position.distance_squared_to(row.at) <= REACH * REACH and _clear_line(actor, row.at)
+
+func nearest(actor: CharacterBody2D) -> int:
+	var best := REACH * REACH
+	var result := 0
+	for id in rows:
+		var row: Dictionary = rows[id]
+		var distance := actor.position.distance_squared_to(row.at)
+		if distance <= best and _clear_line(actor, row.at):
+			best = distance
+			result = id
+	return result
+
+func prompt(id: int) -> String:
+	var row: Dictionary = rows[id]
+	var definition := CATALOG.get_item(row.kind)
+	var quantity := " ×%d" % row.count if row.count > 1 else ""
+	return "[E]   Recoger %s%s" % [definition.title.to_lower(), quantity]
+
+func collect(actor: CharacterBody2D, id: int) -> String:
+	var row: Dictionary = rows.get(id, {})
+	if row.is_empty() or not accessible(actor, row):
+		return "El objeto ya no está al alcance."
+	var taken: int = actor.get_node("Combat").inventory.add(row.kind, row.count, row.state)
+	if taken == 0:
+		return "No hay espacio en el inventario."
+	row.count -= taken
+	revision += 1
+	if row.count > 0:
+		return "Recogido: %d. Quedan %d en el suelo." % [taken, row.count]
+	_remove_marker(id)
+	rows.erase(id)
+	return "Recogido: %s." % CATALOG.get_item(row.kind).title
+
+func drop_position(actor: CharacterBody2D) -> Vector2:
+	var circle := CircleShape2D.new()
+	circle.radius = 9.0
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = circle
+	query.exclude = [actor.get_rid()]
+	query.collision_mask = 3
+	var space := hall.get_world_2d().direct_space_state
+	for distance in [24.0, 34.0]:
+		for angle in [0.0, PI / 4.0, -PI / 4.0, PI / 2.0, -PI / 2.0, PI, 3.0 * PI / 4.0, -3.0 * PI / 4.0]:
+			var at: Vector2 = actor.position + actor.direction.rotated(angle) * float(distance)
+			if not Geometry2D.is_point_in_polygon(at, PackedVector2Array(hall.OUTLINE)) or not _clear_line(actor, at):
+				continue
+			query.transform = Transform2D(0.0, at)
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			var overlap := false
+			for row in rows.values():
+				if at.distance_squared_to(row.at) < 18.0 * 18.0:
+					overlap = true
+					break
+			if not overlap:
+				return at
+	return Vector2.INF
+
+func _clear_line(actor: CharacterBody2D, at: Vector2) -> bool:
+	if at.is_equal_approx(actor.position):
+		return true
+	var query := PhysicsRayQueryParameters2D.create(actor.position, at, 1, [actor.get_rid()])
+	return hall.get_world_2d().direct_space_state.intersect_ray(query).is_empty()

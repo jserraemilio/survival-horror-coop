@@ -39,8 +39,8 @@ func reset_encounter(spawn: Vector2, facing: Vector2) -> void:
 func _physics_process(_delta: float) -> void:
 	if not is_local:
 		return
-	var options := get_parent().get_parent().get_node_or_null("Options")
-	if (DisplayServer.get_name() != "headless" and not get_window().has_focus()) or (options != null and options.panel.visible):
+	var hall := get_parent().get_parent()
+	if (DisplayServer.get_name() != "headless" and not get_window().has_focus()) or hall.blocks_world_input():
 		controls.emit(Vector2.ZERO, direction, false, false)
 		return
 	var movement := Input.get_vector("walk_left", "walk_right", "walk_up", "walk_down")

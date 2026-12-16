@@ -36,7 +36,7 @@ func run() -> void:
 	player.face(Vector2.UP)
 	session._combat_action(player, true, false)
 	check(enemy.health == 100, "Puerta cerrada bloquea disparo")
-	c.magazine = 6
+	c.inventory.set_magazine(6)
 	c.cooldown = 0.0
 	player.position = Vector2(0, -235)
 	enemy.position = Vector2(0, -300)
@@ -69,8 +69,8 @@ func run() -> void:
 	session._tick_combat(player, 2.1)
 	check(c.magazine == 6 and c.reserve == 15, "Recarga con reserva")
 	check(cues.count("reload_start") == 1 and cues.count("reload_done") == 1, "Inicio y fin de recarga se distinguen")
-	c.magazine = 0
-	c.reserve = 0
+	c.inventory.set_magazine(0)
+	c.inventory.consume("ammo", c.reserve)
 	c.reload()
 	check(not c.fire() and c.reload_left <= 0, "Munición agotada")
 	check(session._combat_action(player, true, false) == "dry", "Clic de cargador vacío")

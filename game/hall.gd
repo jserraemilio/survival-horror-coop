@@ -7,6 +7,9 @@ const BACK_ROOM := preload("res://game/back_room.gd")
 const OPTIONS := preload("res://game/options.gd")
 const NAVIGATION := preload("res://game/hall_navigation.gd")
 const COMBAT_FEEDBACK := preload("res://game/combat_feedback.gd")
+const SCENE_ITEMS := preload("res://game/inventory/scene_items.gd")
+const INVENTORY_PANEL := preload("res://game/inventory/inventory_panel.gd")
+
 signal feedback_played(kind: String)
 const ENEMY_SPAWN := Vector2(45, -300)
 # Screen-space boundary at foot level, including the little landing beyond the door.
@@ -22,6 +25,10 @@ var flames: Array[PointLight2D] = []
 var elapsed := 0.0
 var enemy: CharacterBody2D
 var combat_feedback: Node2D
+var scene_items := SCENE_ITEMS.new()
+var inventory_panel := INVENTORY_PANEL.new()
+var notice := ""
+var notice_left := 0.0
 
 @onready var door := $Objects/Door
 
@@ -84,11 +91,32 @@ func _ready() -> void:
 	enemy.damaged_player.connect(_on_player_damaged)
 	enemy.attack_prepared.connect(func(at): $Session.broadcast_feedback(at, "windup"))
 	enemy.attack_swung.connect(func(at): $Session.broadcast_feedback(at, "swing"))
+	scene_items.hall = self
+	add_child(scene_items)
+	scene_items.reset()
 	$Session.start(self)
+	var inventory_layer := CanvasLayer.new()
+	inventory_layer.layer = 9
+	add_child(inventory_layer)
+	inventory_panel.combat = local_player.get_node("Combat")
+	inventory_panel.options = options
+	inventory_panel.operation.connect($Session.inventory_operation)
+	inventory_layer.add_child(inventory_panel)
 	options.set_restart_available($Session.can_restart())
 
+func blocks_world_input() -> bool:
+	return inventory_panel.blocks_game() or $Options.panel.visible
+
+func show_notice(message: String) -> void:
+	notice = message
+	notice_left = 2.8
+	inventory_panel.show_notice(message)
+
 func reset_encounter() -> void:
+	door.locked = true
 	door.set_open(false)
+	scene_items.reset()
+	notice_left = 0.0
 	enemy.reset_encounter(ENEMY_SPAWN)
 	for effect in get_tree().get_nodes_in_group("combat_effects"):
 		if is_ancestor_of(effect):
@@ -113,14 +141,24 @@ func _process(delta: float) -> void:
 	for i in flames.size():
 		var t := elapsed * 6 + i * 1.8
 		flames[i].energy = flames[i].get_meta("base") + 0.045 * sin(t) + 0.023 * sin(2.7 * t)
-	$Overlay/Prompt.text = door.prompt(local_player)
+	var pickup := 0
+	var prompt := ""
+	notice_left = maxf(0.0, notice_left - delta)
+	if not blocks_world_input() and local_player.get_node("Combat").health > 0:
+		pickup = scene_items.nearest(local_player)
+		prompt = scene_items.prompt(pickup) if pickup != 0 else door.prompt(local_player)
+	scene_items.highlight(pickup)
+	$Overlay/Prompt.text = prompt
+	$Overlay/Notice.text = notice if notice_left > 0.0 and not blocks_world_input() else ""
 	var combat = local_player.get_node("Combat")
-	var weapon_status := ""
-	if combat.reload_left > 0.0:
-		weapon_status = "  RECARGANDO"
+	var weapon := "%d / %d" % [combat.magazine, combat.reserve]
+	if combat.inventory.equipped == 0:
+		weapon = "SIN ARMA"
+	elif combat.reload_left > 0.0:
+		weapon += "  RECARGANDO"
 	elif combat.magazine == 0:
-		weapon_status = "  [R] RECARGAR" if combat.reserve > 0 else "  SIN MUNICIÓN"
-	$Overlay/Connection.text = $Session.display_status + "   VIDA %d   |   %d / %d%s" % [combat.health, combat.magazine, combat.reserve, weapon_status]
+		weapon += "  [R] RECARGAR" if combat.reserve > 0 else "  SIN MUNICIÓN"
+	$Overlay/Connection.text = $Session.display_status + "   VIDA %d   |   %s" % [combat.health, weapon]
 	# Keep the landing readable when standing behind the closed leaf.
 	door.get_node("Leaf").modulate.a = 0.42 if local_player.position.y < -160 else 1.0
 

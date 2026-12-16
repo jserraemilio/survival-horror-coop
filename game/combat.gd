@@ -1,5 +1,7 @@
 extends Node
 
+const INVENTORY := preload("res://game/inventory/inventory_model.gd")
+
 @export var max_health := 100
 @export var magazine_size := 6
 @export var reserve_start := 18
@@ -9,33 +11,44 @@ extends Node
 @export var range_pixels := 320.0
 @export var aiming_speed := 0.55
 @export_range(0.05, 0.5) var empty_click_delay := 0.22
+@export_range(4, 10) var inventory_columns := 6
+@export_range(3, 6) var inventory_rows := 4
+@export var medkit_heal := 40
+
+var inventory := INVENTORY.new()
 var health := 100
-var magazine := 6
-var reserve := 18
 var cooldown := 0.0
 var reload_left := 0.0
+var magazine: int:
+	get:
+		return inventory.magazine()
+var reserve: int:
+	get:
+		return inventory.count("ammo")
 
 func _ready() -> void:
 	reset()
 
 func reset() -> void:
 	health = max_health
-	magazine = magazine_size
-	reserve = reserve_start
 	cooldown = 0.0
 	reload_left = 0.0
+	inventory = INVENTORY.new(Vector2i(inventory_columns, inventory_rows))
+	inventory.add("pistol", 1, {"rounds": magazine_size})
+	if not inventory.entries.is_empty():
+		inventory.equip(inventory.entries[0].id)
+	inventory.add("ammo", reserve_start)
 
 func tick(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
 	if reload_left > 0.0:
-		reload_left -= delta
-		if reload_left <= 0.0:
-			var amount := mini(magazine_size - magazine, reserve)
-			magazine += amount
-			reserve -= amount
+		reload_left = maxf(0.0, reload_left - delta)
+		if reload_left == 0.0 and inventory.equipped != 0 and health > 0:
+			var amount := inventory.consume("ammo", magazine_size - magazine)
+			inventory.set_magazine(magazine + amount)
 
 func reload() -> void:
-	if reload_left <= 0.0 and magazine < magazine_size and reserve > 0 and health > 0:
+	if inventory.equipped != 0 and reload_left <= 0.0 and magazine < magazine_size and reserve > 0 and health > 0:
 		reload_left = reload_time
 
 func can_fire() -> bool:
@@ -44,6 +57,14 @@ func can_fire() -> bool:
 func fire() -> bool:
 	if not can_fire():
 		return false
-	magazine -= 1
+	inventory.set_magazine(magazine - 1)
 	cooldown = shot_delay
+	return true
+
+func heal(id: int) -> bool:
+	var entry := inventory.item(id)
+	if entry.get("kind") != "medkit" or health <= 0 or health >= max_health:
+		return false
+	inventory.remove(id, 1)
+	health = mini(max_health, health + medkit_heal)
 	return true

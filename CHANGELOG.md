@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.6.0 · Hacer sitio en el inventario · 2026-12-16 · Jugable
+
+Cada jugador organiza una cuadrícula de 6 × 4, gira objetos y reparte recursos al soltarlos. La pistola conserva su cargador.
+
+- **Decisión** — El anfitrión confirma cada operación para conservar las cantidades cuando los jugadores compiten por una recogida.
+- **Pruebas automáticas** — Validada la recogida parcial, la transferencia, la cerradura, la recarga y la reconexión en ENet.
+- **Revisión visual** — Arrastre revisado en solitario e inventarios comprobados en dos ventanas.
+- **Pendiente** — Evaluar capacidad y ritmo de gestión en una partida entre dos equipos.
+
+[Captura del juego](devlog/inventario-06.png)
+
 ## 0.5.0-tools.1 · Inspección del juego con Godot MCP · 2026-12-16 · Piloto retirado
 
 El piloto de Godot MCP 0.1.2 permitió observar a cada jugador por separado sin abrir el editor. Tras la evaluación, se retiraron su configuración y su copia local.

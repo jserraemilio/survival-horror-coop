@@ -1,6 +1,6 @@
 # Survival Horror Coop
 
-Prototipo local de exploración isométrica en una mansión. Empieza en el vestíbulo, sigue el rastro hasta la puerta del fondo y cruza al rellano. Puedes volver a cerrarla cuando tus pies hayan despejado el umbral.
+Prototipo de survival horror isométrico para una o dos personas. Explora el vestíbulo de la mansión, recoge recursos y busca la llave que abre la puerta del rellano.
 
 ## Jugar en Windows
 
@@ -24,16 +24,19 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 | W, A, S, D | Caminar según los ejes de pantalla. Combina dos para ir en diagonal. |
 | Ratón | Orientar al personaje y apuntar la linterna. |
 | F | Apagar o encender el haz. |
-| E | Abrir o cerrar cuando aparezca el aviso. |
+| E | Recoger el objeto indicado, usar la llave o abrir y cerrar la puerta. |
 | Botón derecho del ratón | Mantener para apuntar y caminar más despacio. |
 | Botón izquierdo | Disparar mientras se apunta. |
-| R | Recargar con munición de reserva. |
-| Escape | Abrir o cerrar las opciones durante la partida. |
+| R | Recargar con munición del inventario. Si estás arrastrando un objeto, lo gira. |
+| I | Abrir o cerrar el inventario. |
+| Arrastrar en el inventario | Mover un objeto o combinarlo con una pila compatible. |
+| Clic derecho en un objeto | Abrir sus acciones. |
+| Escape | Cancelar el arrastre, cerrar el inventario o abrir y cerrar las opciones. |
 | Alt + F4 | Salir de la ventana del juego. |
 
 El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen comienza al 50 % cada vez que se inicia el juego. En cooperativo, cada ventana tiene sus propios controles de sonido y Escape no pausa la partida compartida.
 
-Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Los personajes vuelven al inicio con su vida, munición y linterna restauradas, la criatura reaparece y la puerta se cierra. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen y el silencio de cada ventana.
+Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. La puerta vuelve a estar cerrada con llave. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen y el silencio de cada ventana.
 
 La linterna y la pose siguen al cursor. Si el cursor está sobre la criatura, el disparo comprueba su posición en el suelo. La puerta y los muebles siguen bloqueando la trayectoria. El retroceso se ve en el personaje y el impacto confirmado tiene su propio destello y sonido. El invitado recibe el efecto del disparo de inmediato cuando su último estado indica que puede disparar. El anfitrión confirma la munición y el daño.
 
@@ -43,11 +46,19 @@ Los tiempos, el alcance, el desplazamiento del ataque y la reacción al disparo 
 
 La cámara sigue al personaje local y se detiene cerca de los bordes.
 
+## Inventario y recursos
+
+Cada personaje empieza con una pistola equipada y su reserva de cartuchos en una cuadrícula de 6 × 4. En el vestíbulo hay munición, un botiquín junto al sillón izquierdo, una nota y una llave hacia el fondo de la alfombra. Pulsa **E** cuando aparezca el aviso. Si solo cabe una parte de una pila, el resto queda en el suelo. La llave se consume al desbloquear la puerta.
+
+Abre el inventario con **I**. Arrastra para recolocar, pulsa **R** durante el arrastre para girar y suelta sobre una pila compatible para combinar. Las posiciones válidas se marcan en verde y las inválidas en rojo. Clic derecho permite equipar, examinar, dividir una cantidad, usar un botiquín si tienes heridas o soltar un objeto. Para compartir parte de una pila, sepárala primero y suelta la nueva. La pistola conserva los cartuchos cargados al soltarla.
+
+Mientras el inventario está abierto, la partida sigue y la criatura puede acercarse. Los controles del personaje se bloquean durante ese tiempo. Puedes cambiar la tecla en **Proyecto → Ajustes del proyecto → Mapa de entrada → inventory**. El tamaño de la cuadrícula y la cura se ajustan en el nodo Combat de [player.tscn](game/player.tscn). Los tamaños, iconos y límites de pila se editan en [los recursos de objeto](game/inventory/items).
+
 ## Cooperativo para dos
 
 Haz doble clic en `play-coop.bat`. El anfitrión (J1, ámbar) aparece a la izquierda y el invitado (J2, azul) a la derecha. Espera a que ambas ventanas indiquen **2/2 · Conectados**. Haz clic en una ventana para controlarla o alterna con Alt + Tab. El triángulo marca a tu personaje. Con un teclado y un ratón se juega por turnos de control.
 
-Prueba a apagar una linterna y a abrir la puerta desde una ventana. Cruza con el otro personaje y observa qué pasa si intentas cerrar con alguien en el umbral. Puedes cerrar las ventanas por separado. El anfitrión puede seguir jugando si sale J2. Para volver a añadir al invitado local ejecuta `.\play.bat -- --local-client`. Si se pierde el anfitrión, el invitado puede pulsar **R** cuando el anfitrión vuelva a estar disponible.
+Prueba a soltar una pistola desde una ventana y recógela desde la otra. Comprueba su cargador al equiparla. Puedes cerrar las ventanas por separado. El anfitrión puede seguir jugando si sale J2 y conserva en memoria el inventario y la vida de ese puesto hasta el reinicio del encuentro. Para volver a añadir al invitado local ejecuta `.\play.bat -- --local-client`. Si se pierde el anfitrión, el invitado puede pulsar **R** cuando el anfitrión vuelva a estar disponible.
 
 La pareja local usa solo `127.0.0.1`. Para probar entre dos equipos de una red de confianza, usa la misma versión en ambos y ejecuta estos comandos por separado desde la raíz. Sustituye la IP de ejemplo por la del anfitrión.
 
@@ -62,14 +73,16 @@ ENet usa UDP 27841. Puedes añadir `--port=27900` después del rol en ambos equi
 
 ## Verificar cambios
 
-En la misma terminal, tras importar los recursos, ejecuta la prueba sin ventana. El resultado esperado es `Fallos: 0` y código de salida 0.
+Tras importar los recursos, ejecuta las pruebas desde la misma terminal. Comprueba que cada proceso termina con código 0 y que los registros del anfitrión y del invitado están libres de errores.
 
 ```powershell
 & $godot --path . --headless --fixed-fps 60 --script res://tests/check.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/combat.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/aim.gd
 & $godot --path . --headless --script res://tests/menu.gd
+& $godot --path . --headless --fixed-fps 60 --script res://tests/inventory.gd
 & $godot --path . --headless --script res://tests/network_combat.gd -- --local-host --port=27932
+& $godot --path . --headless --script res://tests/network_inventory.gd -- --local-host --port=27933
 # Dos procesos ENet. El anfitrión inicia y verifica dos conexiones sucesivas.
 & $godot --path . --headless --script res://tests/coop.gd -- --local-host --port=27931
 ```
@@ -80,12 +93,14 @@ Para verificar la cámara, repite el recorrido a frecuencias de render diferente
 foreach ($fps in 60,120,144) { & $godot --path . --headless --fixed-fps $fps --script res://tests/camera.gd }
 ```
 
-Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La primera mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La segunda comprueba el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Ambas terminan solas.
+Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La primera mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La segunda comprueba el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. Las variantes de inventario también guardan capturas de la cuadrícula, el arrastre y cada jugador en `.godot/`.
 
 ```powershell
 & $godot --path . --fixed-fps 60 --script res://tests/check.gd -- --capture
 & $godot --path . --fixed-fps 144 --script res://tests/camera.gd -- --pixels
 & $godot --path . --script res://tests/coop.gd -- --local-host --port=27931 --capture
+& $godot --path . --script res://tests/inventory.gd -- --capture
+& $godot --path . --script res://tests/network_inventory.gd -- --local-host --port=27933 --capture
 ```
 
 ## Diario
@@ -97,5 +112,6 @@ Añade los hitos al final de [entries.json](devlog/entries.json). Una captura op
 - [game/hall.tscn](game/hall.tscn) define el espacio, la iluminación ambiente y el aviso. [game/hall.gd](game/hall.gd) coloca los cuerpos, crea las luces y añade el jugador al iniciar.
 - [game/player.gd](game/player.gd) gestiona movimiento y orientación. [game/door.gd](game/door.gd) controla la puerta.
 - [game/session.gd](game/session.gd) gestiona las conexiones, los controles de cada jugador y las actualizaciones de estado del anfitrión.
+- [game/inventory](game/inventory) contiene los datos de objetos, las reglas de la cuadrícula y la interfaz. Los iconos de `art/items/` se editan por separado del generador de PNG.
 - `art/` contiene los PNG listos para usar. Para redibujarlos de forma opcional, ejecuta `node tools/draw.mjs` desde la raíz con Node 24 y repite la importación. Se sobrescriben los gráficos provisionales. No requiere paquetes npm.
 - [Diseño](GAME_DESIGN.md), [dirección artística](ART_DIRECTION.md), [hoja de ruta](ROADMAP.md) y [guía de trabajo](AGENTS.md).

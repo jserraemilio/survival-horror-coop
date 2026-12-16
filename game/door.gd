@@ -2,6 +2,7 @@ extends StaticBody2D
 
 const REACH := 57.0
 var is_open := false
+var locked := true
 
 
 func in_reach(actor: Node2D) -> bool:
@@ -20,9 +21,16 @@ func occupied() -> bool:
 	return false
 
 
-func interact(actor: Node2D) -> void:
-	if in_reach(actor) and not (is_open and occupied()):
-		set_open(not is_open)
+func interact(actor: Node2D) -> String:
+	if not in_reach(actor) or (is_open and occupied()):
+		return ""
+	if locked:
+		var inventory = actor.get_node("Combat").inventory
+		if inventory.consume("key", 1) == 0:
+			return "Hace falta la llave del vestíbulo."
+		locked = false
+	set_open(not is_open)
+	return ""
 
 
 func set_open(value: bool) -> void:
@@ -38,6 +46,10 @@ func set_open(value: bool) -> void:
 func prompt(actor: Node2D) -> String:
 	if not in_reach(actor):
 		return ""
+	if locked:
+		if actor.get_node("Combat").inventory.count("key") > 0:
+			return "[E]   Desbloquear puerta"
+		return "[E]   Puerta cerrada con llave"
 	if is_open and occupied():
 		return "Despeja el umbral para cerrar"
 	return "[E]   Cerrar puerta" if is_open else "[E]   Abrir puerta"

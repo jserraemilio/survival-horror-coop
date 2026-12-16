@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/inventory/item_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/items/key.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "key"
+title = "Llave del vestíbulo"
+description = "Llave de latón para la puerta del rellano. Se usa al interactuar con la cerradura."
+icon = ExtResource("2")
+category = "key"
+width = 1
+height = 1
+rotatable = false
+stack_limit = 1
+actions = PackedStringArray("examine", "drop")
