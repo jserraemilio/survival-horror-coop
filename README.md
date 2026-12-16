@@ -4,6 +4,10 @@ Prototipo local de exploración isométrica en una mansión. Empieza en el vest�
 
 ## Jugar en Windows
 
+Haz doble clic en `play.bat` para jugar o en `open-editor.bat` para editar. Funcionan en ambos modos. Abre `open-devlog.bat` para ver el [diario local](devlog/index.html) con capturas.
+
+`toggle-preview.bat` alterna entre **HEADLESS** (predeterminado, se pide permiso antes de pruebas gráficas automáticas) y **PREVIEW** (permite pruebas gráficas y abre los hitos jugables). Consulta sin cambiar con `.\toggle-preview.bat --status`. El valor se guarda en `.preview-mode`, fuera de Git. La preferencia guía el trabajo de los agentes.
+
 Se usa [Godot 4.8 estable estándar para Windows x64](https://godotengine.org/download/archive/4.8-stable/). En este ordenador está extraído en el perfil del usuario. Desde PowerShell en la raíz del proyecto ejecuta lo siguiente.
 
 ```powershell
@@ -33,11 +37,22 @@ En la misma terminal, tras importar los recursos, ejecuta la prueba sin ventana.
 & $godot --path . --headless --fixed-fps 60 --script res://tests/check.gd
 ```
 
-La variante gráfica también mide la luz tras un sillón y guarda dos capturas en `.godot/start.png` y `.godot/landing.png`. Abre su propia ventana y termina automáticamente.
+Para verificar la cámara, repite el recorrido a frecuencias de render diferentes de la física del juego.
+
+```powershell
+foreach ($fps in 60,120,144) { & $godot --path . --headless --fixed-fps $fps --script res://tests/camera.gd }
+```
+
+Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La primera mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La segunda comprueba el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Ambas terminan solas.
 
 ```powershell
 & $godot --path . --fixed-fps 60 --script res://tests/check.gd -- --capture
+& $godot --path . --fixed-fps 144 --script res://tests/camera.gd -- --pixels
 ```
+
+## Diario
+
+Añade los hitos al final de [entries.json](devlog/entries.json). Una captura opcional lleva `image` y `alt`. Ejecuta `node tools/devlog.mjs` para generar la página estática y [CHANGELOG.md](CHANGELOG.md). Con `--check` comprueba si están al día. No hace falta servidor ni instalar paquetes.
 
 ## Dónde cambiar cada cosa
 

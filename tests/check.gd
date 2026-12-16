@@ -34,7 +34,7 @@ func capture(label: String, target: Vector2) -> void:
 		return
 	actor.set_physics_process(false)
 	actor.face(target * 100.0)
-	actor.get_node("Camera").reset_smoothing()
+	actor.reset_physics_interpolation()
 	for i in 4:
 		await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
@@ -46,7 +46,7 @@ func capture(label: String, target: Vector2) -> void:
 func sample_light(point: Vector2) -> float:
 	for i in 3:
 		await RenderingServer.frame_post_draw
-	var pixel := Vector2i(root.get_canvas_transform() * point)
+	var pixel := Vector2i(root.get_final_transform() * root.get_canvas_transform() * point)
 	return root.get_texture().get_image().get_pixelv(pixel).get_luminance()
 
 
@@ -55,7 +55,7 @@ func check_shadow() -> void:
 		return
 	actor.set_physics_process(false)
 	actor.position = Vector2(-254, 14)
-	actor.get_node("Camera").reset_smoothing()
+	actor.reset_physics_interpolation()
 	actor.torch.rotation = 0
 	var blocker: LightOccluder2D = room.get_node("Objects/Chair/Shadow")
 	var behind := Vector2(-111, -27)

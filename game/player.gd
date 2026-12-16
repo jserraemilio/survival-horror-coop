@@ -16,7 +16,7 @@ var stride := 0.0
 
 func _ready() -> void:
 	$Camera.enabled = is_local
-	$Camera.reset_smoothing()
+	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:

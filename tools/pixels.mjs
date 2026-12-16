@@ -23,7 +23,17 @@ export function shade(c, n) {
   return (clamp((c >> 16) + n) << 16) | (clamp((c >> 8 & 255) + n) << 8) | clamp((c & 255) + n)
 }
 
+// Project a vertical face along one of the two 2:1 wall axes.
+let slope = 0, pivot = 0
+export function face(origin, side, draw) {
+  slope = side / 2
+  pivot = origin
+  draw()
+  slope = 0
+}
+
 export function dot(x, y, color, alpha = 1) {
+  y += Math.floor((Math.round(x) - pivot) * slope)
   x = Math.round(x) + ox
   y = Math.round(y) + oy
   if (x < 0 || y < 0 || x >= w || y >= h) return

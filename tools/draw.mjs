@@ -1,5 +1,5 @@
 // Run from the repository root with node tools/draw.mjs.
-import { canvas, rand, pick, shade, dot, line, box, poly, oval, save } from './pixels.mjs'
+import { canvas, rand, pick, shade, dot, line, box, poly, oval, save, face } from './pixels.mjs'
 
 const ink = 0x171418, brass = 0xbb8850, gold = 0xe7bd7a
 const oak = 0x553429, edge = 0x956343, dark = 0x321f1d
@@ -174,8 +174,8 @@ function windowPane(x, y) {
 canvas(960, 680, 480, 360)
 floor()
 walls()
-portrait(-153, -207)
-windowPane(153, -213)
+face(-170, -1, () => portrait(-170, -193))
+face(176, 1, () => windowPane(176, -195))
 save('hall', 24)
 
 function prop() { canvas(160, 160, 80, 132) }
@@ -218,38 +218,56 @@ for (const x of [-28, 11, 47]) panel(x - 2, 10 - Math.floor(x / 2) - 85, 6, 86)
 save('library')
 
 prop()
-panel(-18, -95, 37, 100, dark)
-panel(-14, -67, 29, 64, oak)
-panel(-10, -63, 21, 54, ink)
-line(0, -63, 0, -27, brass)
-oval(0, -25, 6, 7, brass)
-oval(-2, -27, 2, 3, gold)
-for (const y of [-96, -71, -8, 1]) panel(-20, y, 41, 7)
-oval(0, -93, 17, 15, dark)
-oval(0, -86, 15, 15, brass)
-oval(0, -86, 13, 13, 0xd1b183)
-for (let i = 0; i < 12; i++) dot(Math.sin(i * Math.PI / 6) * 11, -86 + Math.cos(i * Math.PI / 6) * 11, ink)
-line(0, -86, 7, -93, ink)
-line(0, -86, -6, -89, ink)
+// The clock's right side recedes towards the wall.
+poly([18,-86, 32,-93, 32,10, 18,17], dark)
+face(18, -1, () => {
+  panel(18, -84, 15, 101, dark)
+  panel(20, -54, 11, 62, 0x412921)
+  for (const y of [-86, -61, 2, 11]) panel(18, y, 17, 7, dark)
+})
+for (let d = 14; d > 0; d--) oval(d, -93 - d / 2, 17, 15, dark)
+face(0, 1, () => {
+  panel(-18, -95, 37, 100, dark)
+  panel(-14, -67, 29, 64, oak)
+  panel(-10, -63, 21, 54, ink)
+  line(0, -63, 0, -27, brass)
+  oval(0, -25, 6, 7, brass)
+  oval(-2, -27, 2, 3, gold)
+  for (const y of [-96, -71, -8, 1]) panel(-20, y, 41, 7)
+  oval(0, -93, 17, 15, dark)
+  oval(0, -86, 15, 15, brass)
+  oval(0, -86, 13, 13, 0xd1b183)
+  for (let i = 0; i < 12; i++) dot(Math.sin(i * Math.PI / 6) * 11, -86 + Math.cos(i * Math.PI / 6) * 11, ink)
+  line(0, -86, 7, -93, ink)
+  line(0, -86, -6, -89, ink)
+})
 save('clock')
 
 prop()
-for (const x of [-24, 21]) panel(x, -30, 6, 42)
-for (let j = 0; j < 18; j++) oval(0, -61 + j, 29, 11, j < 3 ? 0x9b563d : 0x652e29)
-panel(-29, -53, 59, 39, 0x73352e, 0x944c35)
-for (let x = -23; x < 26; x += 8) for (let y = -55; y < -26; y += 11) {
-  oval(x, y, 2, 2, 0x401e20)
-  dot(x, y + 2, edge)
+// Wing chair facing the room. Keep the legs vertical and turn the two arms.
+for (const [x, y] of [[-33,0], [3,18], [34,2]]) panel(x - 3, y - 18, 6, 20, dark)
+face(-36, -1, () => {
+  panel(-36, -60, 35, 57, 0x672c28)
+  for (let j = 0; j < 11; j++) oval(-19, -60 + j, 17, 7, j < 2 ? edge : 0x77372e)
+  for (let x = -31; x < -5; x += 8) for (let y = -53; y < -22; y += 10) {
+    oval(x, y, 2, 2, 0x401e20)
+    dot(x, y + 2, edge)
+  }
+})
+function arm(x, y) {
+  face(x, 1, () => {
+    panel(x, y - 34, 39, 26, 0x5b2824)
+    for (let j = 0; j < 9; j++) line(x, y - 36 + j, x + 38, y - 36 + j, j < 2 ? 0x9b5137 : 0x73352a)
+  })
+  panel(x + 33, y - 13, 10, 25, dark)
+  oval(x + 38, y - 13, 6, 6, 0x532622)
+  oval(x + 38, y - 13, 3, 3, edge)
 }
-panel(-27, -20, 55, 24, 0x592822)
-oval(0, -22, 27, 11, 0x914737)
-line(-21, -14, 21, -14, 0xb5704e)
-for (const x of [-28, 28]) {
-  panel(x - 5, -33, 11, 36, dark)
-  oval(x, -34, 7, 11, 0x8e4733)
-  oval(x, -28, 6, 6, 0x4a2622)
-  oval(x, -28, 3, 3, edge)
-}
+arm(-3, -16)
+face(3, -1, () => panel(3, -3, 33, 17, 0x592822))
+poly([-31,-20, -2,-35, 34,-17, 4,-2], 0x904635)
+line(4, -2, 33, -17, 0xb5704e)
+arm(-35, 0)
 save('chair', 20)
 
 prop()
@@ -281,22 +299,29 @@ candle(26, -32)
 save('table')
 
 prop()
-for (const x of [-27, 22]) panel(x, -29, 6, 38)
-panel(-31, -35, 63, 37)
-for (let j = 0; j < 3; j++) {
-  panel(-28, -32 + j * 10, 57, 10)
-  for (const x of [-15, 15]) oval(x, -27 + j * 10, 2, 1, brass)
-}
-panel(-34, -42, 69, 10)
-box(-32, -42, 65, 6, 0x855739)
-oval(12, -42, 10, 3, dark)
-oval(12, -48, 5, 6, brass)
-box(10, -66, 4, 18, brass)
-oval(12, -62, 15, 4, brass)
-poly([-3,-62, 4,-84, 20,-84, 27,-62], 0xf6c77e)
-for (let i = -2; i <= 2; i++) line(12 + i * 4, -84, 12 + i * 7, -62, 0x986039)
-oval(12, -84, 8, 2, 0xffe6a8)
-for (let j = 0; j < 4; j++) box(-28 + rand(6), -44 - j, 19, 1, 0xd2bd98)
+poly([-48,-33, -31,-25, -31,23, -48,14], dark)
+face(-31, 1, () => panel(-48, -32, 18, 47, dark))
+face(0, -1, () => {
+  for (const x of [-27, 22]) panel(x, -29, 6, 38)
+  panel(-31, -35, 63, 37)
+  for (let j = 0; j < 3; j++) {
+    panel(-28, -32 + j * 10, 57, 10)
+    for (const x of [-15, 15]) oval(x, -27 + j * 10, 2, 1, brass)
+  }
+  panel(-34, -42, 69, 10)
+  box(-32, -42, 65, 6, 0x855739)
+})
+poly([-50,-34, 17,-68, 34,-59, -33,-25], 0x865337)
+line(-33,-25, 34,-59, edge)
+line(-50,-34, -33,-25, edge)
+oval(12, -55, 10, 3, dark)
+oval(12, -61, 5, 6, brass)
+box(10, -79, 4, 18, brass)
+oval(12, -75, 15, 4, brass)
+poly([-3,-75, 4,-97, 20,-97, 27,-75], 0xf6c77e)
+for (let i = -2; i <= 2; i++) line(12 + i * 4, -97, 12 + i * 7, -75, 0x986039)
+oval(12, -97, 8, 2, 0xffe6a8)
+for (let j = 0; j < 4; j++) poly([-34,-38-j,-18,-46-j,-10,-42-j,-26,-34-j], j % 2 ? 0xd2bd98 : edge)
 save('lamp')
 
 // Front, profile, back. Reflect the profile and cycle the four gait frames in Godot.

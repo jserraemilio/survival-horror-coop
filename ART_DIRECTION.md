@@ -19,7 +19,9 @@ Los dos supervivientes tienen proporciones adultas, ropa práctica y posturas te
 
 ## Solución provisional
 
-La escena usa 768 × 432 píxeles internos, ampliación inicial al doble y filtro de vecino más cercano. Las tablas y paredes laterales usan diagonales 2:1. El tramo frontal enmarca una puerta sobre un rellano ajedrezado. La cámara se desplaza sin girar. Las luces ambientales parpadean de forma leve. La linterna usa sombras 2D.
+La escena usa una base lógica de 768 × 432 y se dibuja a resolución de ventana con vecino más cercano. La cámara sigue la física interpolada, sin redondear a píxeles lógicos ni añadir retardo. Las luces ambientales parpadean de forma leve y la linterna proyecta sombras 2D.
+
+Las paredes laterales y los objetos apoyados en ellas comparten diagonales 2:1. En el generador, `face` desplaza cada columna de píxeles según la pared y mantiene las verticales. Los laterales de los muebles siguen la diagonal opuesta. La puerta y el rellano ajedrezado quedan en el tramo frontal. Alinea muebles, huellas físicas, oclusores y luces al cambiar la orientación.
 
 Los dibujos se generan fuera del juego con formas, paletas y grano de semilla fija. El superviviente usa cuatro fotogramas por vista y refleja el perfil. El objetivo posterior es mejorar anatomía, transiciones de pose, materiales y deterioro. La escalera, el HUD y las criaturas quedan pendientes de diseño.
 

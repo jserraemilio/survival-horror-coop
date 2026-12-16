@@ -4,6 +4,10 @@
 export_credentials.cfg
 build/
 exports/
+.preview-mode
+devlog/**/*.mp4
+devlog/**/*.webm
+devlog/**/*.mov
 
 # Local editor and OS files
 .vscode/

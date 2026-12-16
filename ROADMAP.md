@@ -9,6 +9,12 @@
 - [x] Interacción por proximidad. La puerta cambia su colisión y oclusión al abrirse y evita cerrarse sobre cualquier actor del grupo de jugadores.
 - [x] Pruebas reproducibles de movimiento, interacción y colisión. La variante gráfica compara la iluminación con y sin un oclusor.
 
+## Implementado · 0.2.0
+
+- [x] Cuadro y ventana alineados con las paredes. Reloj, cómoda y sillones con volumen y colisiones ajustadas.
+- [x] Seguimiento interpolado de cámara y mediciones de desplazamiento en tres direcciones.
+- [x] Preferencia local HEADLESS/PREVIEW, lanzadores de Windows y [diario visual](devlog/index.html) generado desde JSON.
+
 ## Próxima iteración acordada · Dos jugadores
 
 Objetivo confirmado de usar ENet y multijugador nativo de Godot. Hoy solo se instancia un jugador en partida. La prueba añade un segundo cuerpo sin entrada ni cámara local para validar la separación. Todavía no hay conexiones ni sincronización.

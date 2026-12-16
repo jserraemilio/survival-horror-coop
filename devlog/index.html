@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diario de desarrollo · Survival Horror Coop</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="mast"><span>Survival Horror Coop</span><a href="../CHANGELOG.md">Changelog ↗</a></div>
+  <h1>Diario de desarrollo</h1>
+  <article id="v0.2.0">
+  <header><span>v0.2.0</span><time datetime="2026-12-16">16 de diciembre de 2026</time><b>Jugable</b></header>
+  <h2>Una cámara más estable</h2>
+  <div class="entry">
+    <a href="vestibulo-02.png"><img src="vestibulo-02.png" alt="Reloj, ventana y retrato alineados con las paredes diagonales del vestíbulo." loading="lazy"></a>
+    <div><p>El cuadro y la ventana siguen la pared. El reloj, la cómoda y los sillones ganan volumen. Estrenamos el diario y dos modos de trabajo.</p><dl>
+      <dt>Decisión</dt><dd>La cámara interpola el movimiento entre pasos de física para evitar saltos al desplazarse.</dd>
+      <dt>Pruebas automáticas</dt><dd>Seguimiento a 60, 120 y 144 FPS simulados. Sin retrocesos en los píxeles medidos a 144 FPS.</dd>
+      <dt>Revisión visual</dt><dd>Perspectiva y encuadre del vestíbulo.</dd>
+      <dt>Pendiente</dt><dd>Probar la comodidad en recorridos horizontales y diagonales.</dd>
+    </dl></div>
+  </div>
+</article>
+  <article id="v0.1.0">
+  <header><span>v0.1.0</span><time datetime="2026-12-16">16 de diciembre de 2026</time><b>Jugable</b></header>
+  <h2>El primer vestíbulo</h2>
+  <div class="entry">
+    <a href="vestibulo-01.png"><img src="vestibulo-01.png" alt="Primer vestíbulo con la ventana, el reloj y los sillones vistos de frente." loading="lazy"></a>
+    <div><p>Ya se puede recorrer la mansión hasta el rellano, rodear los muebles y cerrar la puerta al volver.</p><dl>
+      <dt>Decisión</dt><dd>Los pies marcan la profundidad y la colisión. Así se puede sustituir el dibujo sin rehacer el movimiento.</dd>
+      <dt>Pruebas automáticas</dt><dd>Movimiento, puerta, colisiones y sombra del sillón.</dd>
+      <dt>Revisión visual</dt><dd>Vestíbulo y rellano con la linterna encendida.</dd>
+      <dt>Pendiente</dt><dd>Partida local para una persona. Falta conectar al segundo jugador.</dd>
+    </dl></div>
+  </div>
+</article>
+</main>
+</body>
+</html>

@@ -17,8 +17,21 @@ Proyecto personal de aprendizaje. Hablamos en español. Quien desarrolla conoce 
 - Versiona los PNG, sus archivos `.import` y los `.uid` de los scripts. Los PNG provisionales proceden de `tools/draw.mjs`. Regenerarlos sobrescribe esos ficheros. Conserva cualquier arte manual en archivos distintos.
 - Evita dependencias nuevas salvo que resuelvan una necesidad concreta. El juego y sus pruebas solo requieren Godot.
 
-## Al terminar
+## Modo de trabajo local
 
-Ejecuta la importación y la prueba de [README](README.md). Si cambia la presentación, ejecuta también la validación gráfica y revisa las capturas. Comprueba los errores en consola aunque el proceso devuelva éxito. Documenta qué se probó y qué falta.
+La calidad y la fiabilidad tienen prioridad. Antes de cada ejecución gráfica automática consulta `.\toggle-preview.bat --status`. Lee `.preview-mode` en la raíz, excluido de Git. Si falta o el valor no es válido, usa HEADLESS. Solo el usuario decide cambiar la preferencia permanente. Los lanzadores manuales siempre funcionan.
 
-Actualiza ROADMAP con lo que funciona y el siguiente paso. Ajusta README para cambios de ejecución o controles, GAME_DESIGN para decisiones de juego, ART_DIRECTION para cambios visuales y esta guía si cambian las convenciones. Distingue lo que ya se puede jugar, los objetivos aprobados y las hipótesis pendientes.
+- **HEADLESS** por defecto. Trabaja en segundo plano y usa pruebas sin interfaz cuando basten. Si necesitas gráficos, explica por qué, qué comprobarás y el tiempo aproximado. Pide permiso una vez por tarea antes de abrir ventanas. La autorización cubre sus pruebas y correcciones relacionadas. Al acabar vuelve al flujo sin ventanas y conserva la preferencia. Si se rechaza, continúa lo posible y registra lo pendiente. Si limita la calidad, avisa y recomienda PREVIEW temporal o permanente.
+- **PREVIEW** permite pruebas gráficas según necesidad sin pedir permiso en cada ejecución. Al final de un hito jugable significativo abre la versión nueva para que el usuario la pruebe.
+- En ambos modos cierra solo las instancias de prueba que hayas abierto. Usa cierres automáticos o identifica tus procesos. Nunca cierres ni reinicies los del usuario sin permiso.
+
+## Al terminar un hito
+
+1. Valida el funcionamiento según [README](README.md). Lee los errores de consola incluso si el proceso termina con éxito. Determina si hacen falta pruebas gráficas y aplica el modo local. Corrige y repite lo necesario. Un éxito headless no valida la imagen.
+2. Aprovecha pruebas autorizadas para guardar capturas reales si aportan valor. En PREVIEW captura cambios visuales significativos. Si solo buscas evidencia en HEADLESS pide autorización previa, salvo petición expresa del usuario. Acepta peticiones de evidencia en ambos modos. No presentes arte conceptual o de IA como captura. Reserva GIF o vídeo breve para movimiento que una imagen no explique. Evita vídeos pesados en Git, capturas de cambios internos y análisis de imágenes sin utilidad.
+3. Cierra las pruebas. Agrupa cambios significativos en una entrada de unas 30–80 palabras al final de `devlog/entries.json`, única fuente del diario. Incluye fecha, versión, título, estado, resumen, decisiones justificadas, validaciones y limitaciones. La evidencia es opcional. Ejecuta `node tools/devlog.mjs` y verifica con `node tools/devlog.mjs --check`. No edites a mano el HTML ni CHANGELOG.md.
+4. Actualiza ROADMAP y los documentos afectados. Revisa el diff, añade solo los archivos de la tarea y crea un commit local. Comprueba el modo antes de dejar el juego abierto en PREVIEW. Resume qué cambió y qué probar, separando validación automática, inspección visual y pruebas manuales pendientes.
+
+Automatiza lo repetitivo y dirige las pruebas al cambio sin sacrificar cobertura. Evita sondeos continuos, procesos o dependencias innecesarias y documentación redundante. Si un resumen extenso justifica delegar y hay modelos independientes disponibles, usa uno ligero de razonamiento bajo. Evita agentes persistentes y llamadas sin valor. El diario no debe bloquear el desarrollo.
+
+Ajusta README para ejecución y controles, GAME_DESIGN para decisiones de juego, ART_DIRECTION para cambios visuales y esta guía para convenciones. Distingue lo jugable, los objetivos aprobados y las hipótesis pendientes.

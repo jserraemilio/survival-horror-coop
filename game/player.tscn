@@ -43,11 +43,10 @@ texture = ExtResource("4")
 texture_scale = 0.54
 
 [node name="Camera" type="Camera2D" parent="."]
+process_callback = 0
 enabled = false
 position = Vector2(0, -63)
 limit_left = -522
 limit_top = -346
 limit_right = 522
 limit_bottom = 268
-position_smoothing_enabled = true
-position_smoothing_speed = 7.0

@@ -30,19 +30,19 @@ func _ready() -> void:
 			_add_shadow($Walls, PackedVector2Array([a, b]), false)
 
 	_furniture("library", Vector2(-221, -63), [-50, 12, 26, -26, 50, -14, -26, 24])
-	_furniture("lamp", Vector2(-131, -115), [-31, -8, 31, -8, 31, 8, -31, 8])
-	_furniture("chair", Vector2(-167, 14), [-30, -14, 30, -14, 30, 13, -30, 13])
-	_furniture("clock", Vector2(113, -127), [-18, -7, 18, -7, 18, 7, -18, 7])
+	_furniture("lamp", Vector2(-112, -116), [-48, 15, 14, -16, 31, -8, -31, 23])
+	_furniture("chair", Vector2(-167, 14), [-37, 0, -4, -17, 37, 3, 4, 20])
+	_furniture("clock", Vector2(110, -136), [-20, -3, -6, -10, 34, 10, 20, 17])
 	_furniture("table", Vector2(148, 32), [-44, 0, -32, -18, 0, -23, 32, -18, 44, 0, 32, 18, 0, 23, -32, 18])
-	_furniture("chair", Vector2(225, -24), [-30, -14, 30, -14, 30, 13, -30, 13])
-	_furniture("chair", Vector2(113, 92), [-30, -14, 30, -14, 30, 13, -30, 13])
+	_furniture("chair", Vector2(225, -24), [-37, 0, -4, -17, 37, 3, 4, 20], true)
+	_furniture("chair", Vector2(113, 92), [-37, 0, -4, -17, 37, 3, 4, 20], true)
 
 	for side in [-1, 1]:
 		_light(Vector2(side * 62, -233), 115, 1.65)
 		_light(Vector2(side * 330, -119), 113, 1.3)
-	_light(Vector2(-119, -184), 144, 1.7)
+	_light(Vector2(-100, -201), 144, 1.7)
 	_light(Vector2(174, -11), 94, 1.65)
-	_light(Vector2(153, -180), 163, 1.1, Color("94bbef"))
+	_light(Vector2(176, -180), 163, 1.1, Color("94bbef"))
 	local_player = spawn_player(1, Vector2(-56, -6), true)
 
 
@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 	door.get_node("Leaf").modulate.a = 0.42 if local_player.position.y < -160 else 1.0
 
 
-func _furniture(id: String, at: Vector2, points: Array) -> void:
+func _furniture(id: String, at: Vector2, points: Array, mirror := false) -> void:
 	var item := StaticBody2D.new()
 	item.name = id.capitalize()
 	item.position = at
@@ -75,11 +75,12 @@ func _furniture(id: String, at: Vector2, points: Array) -> void:
 	var shape := CollisionPolygon2D.new()
 	var footprint := PackedVector2Array()
 	for i in range(0, points.size(), 2):
-		footprint.append(Vector2(points[i], points[i + 1]))
+		footprint.append(Vector2(-points[i] if mirror else points[i], points[i + 1]))
 	shape.polygon = footprint
 	item.add_child(shape)
 	_add_shadow(item, shape.polygon)
 	var sprite := Sprite2D.new()
+	sprite.flip_h = mirror
 	sprite.texture = load("res://art/%s.png" % id)
 	sprite.offset = Vector2(0, -52)
 	item.add_child(sprite)

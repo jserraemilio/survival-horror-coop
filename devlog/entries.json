@@ -1,0 +1,28 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2026-12-16",
+    "status": "Jugable",
+    "title": "El primer vestíbulo",
+    "text": "Ya se puede recorrer la mansión hasta el rellano, rodear los muebles y cerrar la puerta al volver.",
+    "decision": "Los pies marcan la profundidad y la colisión. Así se puede sustituir el dibujo sin rehacer el movimiento.",
+    "auto": "Movimiento, puerta, colisiones y sombra del sillón.",
+    "visual": "Vestíbulo y rellano con la linterna encendida.",
+    "pending": "Partida local para una persona. Falta conectar al segundo jugador.",
+    "image": "vestibulo-01.png",
+    "alt": "Primer vestíbulo con la ventana, el reloj y los sillones vistos de frente."
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-16",
+    "status": "Jugable",
+    "title": "Una cámara más estable",
+    "text": "El cuadro y la ventana siguen la pared. El reloj, la cómoda y los sillones ganan volumen. Estrenamos el diario y dos modos de trabajo.",
+    "decision": "La cámara interpola el movimiento entre pasos de física para evitar saltos al desplazarse.",
+    "auto": "Seguimiento a 60, 120 y 144 FPS simulados. Sin retrocesos en los píxeles medidos a 144 FPS.",
+    "visual": "Perspectiva y encuadre del vestíbulo.",
+    "pending": "Probar la comodidad en recorridos horizontales y diagonales.",
+    "image": "vestibulo-02.png",
+    "alt": "Reloj, ventana y retrato alineados con las paredes diagonales del vestíbulo."
+  }
+]
