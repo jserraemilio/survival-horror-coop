@@ -12,6 +12,8 @@ Una o dos personas pueden recorrer el vestíbulo, dirigir su haz independienteme
 
 El primer encuentro añade una pistola, munición limitada y una criatura lenta con visión, oído y ataque cercano. El jugador apunta manteniendo el botón derecho y se desplaza más despacio. La criatura recuerda durante unos segundos dónde vio u oyó a un jugador. Al agotar la vida el superviviente queda inmóvil. La recuperación y las condiciones de derrota siguen pendientes.
 
+La criatura anuncia el golpe, se compromete con una dirección y queda expuesta durante la recuperación. El jugador puede apartarse con el movimiento habitual. Los impactos frenan brevemente su marcha. La intención es que la distancia ganada sirva para recargar, cambiar de posición o dejar espacio al compañero.
+
 La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado. Si este vuelve, aparece de nuevo en el vestíbulo y recibe el estado actual de la puerta. Falta validar la experiencia en dos equipos.
 
 La primera prueba consiste en seguir el rastro hasta la puerta y volver a oscuras. Interesa comprobar si se entiende dónde caminar, si se distingue qué bloquea el paso y si el personaje sigue siendo legible al pasar detrás del mobiliario.

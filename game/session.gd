@@ -26,6 +26,10 @@ var guest_aiming := false
 var sent_aiming := false
 var encounter := 0
 var restart_pending := false
+var next_shot_id := 0
+var last_guest_shot := 0
+var predicted_shots: Dictionary = {}
+var preview_cooldown := 0.0
 
 
 func start(room: Node2D) -> void:
@@ -108,6 +112,7 @@ func _add_guest(id: int) -> void:
 	guest_motion = Vector2.ZERO
 	guest_aim = SECOND_FACING.normalized()
 	guest_aiming = false
+	last_guest_shot = 0
 	var spawn := SECOND if local.position.distance_to(SECOND) > 24 else START
 	other = hall.spawn_player(2, spawn, false)
 	joined = true
@@ -176,6 +181,10 @@ func _reset_encounter() -> void:
 	guest_aiming = false
 	sent_aiming = false
 	has_snapshot = false
+	next_shot_id = 0
+	last_guest_shot = 0
+	predicted_shots.clear()
+	preview_cooldown = 0.0
 
 
 func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
@@ -184,32 +193,82 @@ func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
 	var aiming := accepts_combat and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	var shoot := aiming and Input.is_action_just_pressed("shoot")
 	var reload := accepts_combat and Input.is_action_just_pressed("reload")
+	var shot_aim := Vector2.ZERO
+	if shoot:
+		shot_aim = local.aim_from_cursor(local.get_global_mouse_position())
+		shot_aim = aim if shot_aim.is_zero_approx() else shot_aim.normalized()
 	if peer == null or hosting:
 		local.apply_motion(motion * (local.get_node("Combat").aiming_speed if aiming else 1.0), aim, get_physics_process_delta_time())
 		_actions(local, light, use)
-		_combat_action(local, shoot, reload)
+		_combat_action(local, shoot, reload, shot_aim)
 	elif joined:
 		local.face(aim)
 		_move.rpc_id(1, motion, aim, encounter)
 		if light or use:
 			_request.rpc_id(1, light, use, hall.door.is_open, encounter)
 		if shoot or reload or aiming != sent_aiming:
-			_combat_input.rpc_id(1, aiming, shoot, reload, aim, encounter)
+			_send_guest_combat(aiming, shoot, reload, shot_aim)
 			sent_aiming = aiming
 
-func _combat_action(actor: CharacterBody2D, shoot: bool, reload: bool) -> void:
+func _send_guest_combat(aiming: bool, shoot: bool, reload: bool, shot_aim: Vector2) -> void:
+	var shot_id := 0
+	if shoot:
+		next_shot_id += 1
+		shot_id = next_shot_id
+		var combat = local.get_node("Combat")
+		if not reload and combat.can_fire() and preview_cooldown <= 0.0 and predicted_shots.is_empty():
+			predicted_shots[shot_id] = true
+			preview_cooldown = combat.shot_delay
+			_present_shot(local, local.global_position, local.direction)
+	_combat_input.rpc_id(1, aiming, shoot, reload, shot_aim, encounter, shot_id)
+
+func _combat_action(actor: CharacterBody2D, shoot: bool, reload: bool, shot_aim := Vector2.ZERO) -> String:
 	var c = actor.get_node("Combat")
 	if reload:
+		var was_reloading: bool = c.reload_left > 0.0
 		c.reload()
-	if shoot and c.fire():
-		hall.enemy.hear(actor.position)
-		broadcast_feedback(actor.position, "shot")
-		var origin: Vector2 = actor.global_position
-		var ray := PhysicsRayQueryParameters2D.create(origin, origin + actor.direction * c.range_pixels, 3, [actor.get_rid()])
-		var hit: Dictionary = hall.get_world_2d().direct_space_state.intersect_ray(ray)
-		if hit and hit.collider == hall.enemy:
-			hall.enemy.hurt(c.shot_damage)
-			broadcast_feedback(hall.enemy.position, "hit")
+		if not was_reloading and c.reload_left > 0.0:
+			broadcast_feedback(actor.position, "reload_start")
+	if not shoot:
+		return ""
+	if not c.fire():
+		if c.health > 0 and c.magazine == 0 and c.reload_left <= 0.0 and c.cooldown <= 0.0:
+			c.cooldown = c.empty_click_delay
+			hall.feedback(actor.position, "dry")
+			return "dry"
+		return ""
+	var visual_aim: Vector2 = actor.direction
+	_present_shot(actor, actor.global_position, visual_aim)
+	if hosting and joined and actor == local:
+		_host_shot.rpc_id(guest_id, actor.global_position, visual_aim, encounter)
+	hall.enemy.hear(actor.position)
+	var origin: Vector2 = actor.global_position
+	var direction := visual_aim if shot_aim.is_zero_approx() else shot_aim.normalized()
+	var ray := PhysicsRayQueryParameters2D.create(origin, origin + direction * c.range_pixels, 3, [actor.get_rid()])
+	var hit: Dictionary = hall.get_world_2d().direct_space_state.intersect_ray(ray)
+	if hit and hit.collider == hall.enemy:
+		hall.enemy.hurt(c.shot_damage)
+		broadcast_feedback(hall.enemy.position, "hit")
+	return "shot"
+
+func _present_shot(actor: CharacterBody2D, at: Vector2, visual_aim: Vector2) -> void:
+	actor.play_recoil(visual_aim)
+	hall.feedback(at + actor.AIM_ORIGIN + visual_aim * 12.0, "shot", visual_aim)
+
+@rpc("authority", "call_remote", "reliable")
+func _host_shot(at: Vector2, visual_aim: Vector2, round_id: int) -> void:
+	if joined and round_id == encounter:
+		_present_shot(other, at, visual_aim)
+
+@rpc("authority", "call_remote", "reliable")
+func _guest_shot_result(id: int, result: String, round_id: int) -> void:
+	if not joined or round_id != encounter:
+		return
+	var was_predicted := predicted_shots.erase(id)
+	if result == "shot" and not was_predicted:
+		_present_shot(local, local.global_position, local.direction)
+	elif result == "dry":
+		hall.feedback(local.position, "dry")
 
 func broadcast_feedback(at: Vector2, kind: String) -> void:
 	hall.feedback(at, kind)
@@ -222,12 +281,17 @@ func _feedback(at: Vector2, kind: String, round_id: int) -> void:
 		hall.feedback(at, kind)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _combat_input(aiming: bool, shoot: bool, reload: bool, aim: Vector2, round_id: int) -> void:
-	if hosting and joined and multiplayer.get_remote_sender_id() == guest_id and round_id == encounter:
-		guest_aiming = aiming
-		if shoot and aim.is_finite() and not aim.is_zero_approx():
-			other.face(aim.limit_length())
-		_combat_action(other, shoot and aiming, reload)
+func _combat_input(aiming: bool, shoot: bool, reload: bool, aim: Vector2, round_id: int, shot_id: int) -> void:
+	if not hosting or not joined or multiplayer.get_remote_sender_id() != guest_id or round_id != encounter:
+		return
+	guest_aiming = aiming
+	if shoot and shot_id <= last_guest_shot:
+		return
+	if shoot:
+		last_guest_shot = shot_id
+	var result := _combat_action(other, shoot and aiming and aim.is_finite() and not aim.is_zero_approx(), reload, aim)
+	if shoot:
+		_guest_shot_result.rpc_id(guest_id, shot_id, result, encounter)
 
 
 func _actions(actor: CharacterBody2D, light: bool, use: bool) -> void:
@@ -255,16 +319,17 @@ func _request(light: bool, use: bool, was_open: bool, round_id: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	preview_cooldown = maxf(0.0, preview_cooldown - delta)
 	if restart_pending:
 		restart_pending = false
 		encounter += 1
 		_reset_encounter()
 		hall.get_node("Options").panel.hide()
 	if peer == null or hosting:
-		local.get_node("Combat").tick(delta)
+		_tick_combat(local, delta)
 		var players: Array = [local]
 		if joined and is_instance_valid(other):
-			other.get_node("Combat").tick(delta)
+			_tick_combat(other, delta)
 			players.append(other)
 		hall.enemy.step(delta, players)
 	if not joined:
@@ -282,24 +347,33 @@ func _physics_process(delta: float) -> void:
 				other.position, other.torch.visible, hall.door.is_open, encounter)
 		var a = local.get_node("Combat")
 		var b = other.get_node("Combat")
-		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, a.health, b.health, b.magazine, b.reserve, b.reload_left, encounter)
+		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, hall.enemy.state,
+				hall.enemy.facing, a.health, b.health, b.magazine, b.reserve, b.reload_left, b.cooldown, encounter)
 	elif has_snapshot:
 		local.follow_snapshot(delta)
 		other.follow_snapshot(delta)
+		hall.enemy.follow_snapshot(delta)
+
+func _tick_combat(actor: CharacterBody2D, delta: float) -> void:
+	var combat = actor.get_node("Combat")
+	var was_reloading: bool = combat.reload_left > 0.0
+	combat.tick(delta)
+	if was_reloading and combat.reload_left <= 0.0:
+		broadcast_feedback(actor.position, "reload_done")
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _combat_state(enemy_pos: Vector2, enemy_hp: int, host_hp: int, guest_hp: int, ammo: int, reserve: int, reloading: float, round_id: int) -> void:
+func _combat_state(enemy_pos: Vector2, enemy_hp: int, pose: int, facing: Vector2,
+		host_hp: int, guest_hp: int, ammo: int, reserve: int, reloading: float,
+		cooldown: float, round_id: int) -> void:
 	if joined and not hosting and round_id == encounter:
-		hall.enemy.position = enemy_pos
-		if hall.enemy.health != enemy_hp:
-			hall.enemy.health = enemy_hp
-			hall.enemy.queue_redraw()
+		hall.enemy.accept_snapshot(enemy_pos, enemy_hp, pose, facing)
 		other.get_node("Combat").health = host_hp
 		var c = local.get_node("Combat")
 		c.health = guest_hp
 		c.magazine = ammo
 		c.reserve = reserve
 		c.reload_left = reloading
+		c.cooldown = cooldown
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

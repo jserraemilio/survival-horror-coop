@@ -35,9 +35,11 @@ El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen com
 
 Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Los personajes vuelven al inicio con su vida, munición y linterna restauradas, la criatura reaparece y la puerta se cierra. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen y el silencio de cada ventana.
 
-Al situar el cursor sobre el cuerpo visible de la criatura, el disparo se dirige a su posición en el suelo. La puerta y los muebles siguen bloqueando la trayectoria.
+La linterna y la pose siguen al cursor. Si el cursor está sobre la criatura, el disparo comprueba su posición en el suelo. La puerta y los muebles siguen bloqueando la trayectoria. El retroceso se ve en el personaje y el impacto confirmado tiene su propio destello y sonido. El invitado recibe el efecto del disparo de inmediato cuando su último estado indica que puede disparar. El anfitrión confirma la munición y el daño.
 
-La criatura puede oír los disparos, perseguir a los jugadores que ve y atacar de cerca. La puerta cerrada bloquea su visión y los disparos. Al llegar a cero de vida el personaje queda inmóvil. El combate y los efectos gráficos y sonoros son provisionales.
+La criatura puede rodear muebles y pasar por la puerta abierta. Cuando levanta los brazos y aparece un arco ámbar, puedes salir de la trayectoria caminando. Mientras se recupera, puedes ganar distancia o recargar. El HUD y los sonidos distinguen la recarga, el cargador vacío y la falta de reserva. Al llegar a cero de vida el personaje queda inmóvil.
+
+Los tiempos, el alcance, el desplazamiento del ataque y la reacción al disparo se pueden ajustar en [enemy.tscn](game/enemy.tscn). Los ajustes de pistola están en el nodo Combat de [player.tscn](game/player.tscn). El balance y los efectos siguen siendo provisionales.
 
 La cámara sigue al personaje local y se detiene cerca de los bordes.
 

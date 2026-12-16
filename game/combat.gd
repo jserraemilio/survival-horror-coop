@@ -8,6 +8,7 @@ extends Node
 @export var shot_damage := 35
 @export var range_pixels := 320.0
 @export var aiming_speed := 0.55
+@export_range(0.05, 0.5) var empty_click_delay := 0.22
 var health := 100
 var magazine := 6
 var reserve := 18
@@ -37,8 +38,11 @@ func reload() -> void:
 	if reload_left <= 0.0 and magazine < magazine_size and reserve > 0 and health > 0:
 		reload_left = reload_time
 
+func can_fire() -> bool:
+	return health > 0 and cooldown <= 0.0 and reload_left <= 0.0 and magazine > 0
+
 func fire() -> bool:
-	if health <= 0 or cooldown > 0.0 or reload_left > 0.0 or magazine <= 0:
+	if not can_fire():
 		return false
 	magazine -= 1
 	cooldown = shot_delay

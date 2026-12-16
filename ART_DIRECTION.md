@@ -27,6 +27,8 @@ Los dibujos se generan fuera del juego con formas, paletas y grano de semilla fi
 
 La segunda estancia y la criatura usan formas y colores deliberadamente provisionales. El HUD de combate muestra vida y munición en texto. Destellos cálidos señalan disparos y rojos indican impactos o daño.
 
+El disparo desplaza brevemente el cuerpo del superviviente. La criatura levanta los brazos y dibuja un arco ámbar a ras de suelo antes de golpear. La postura y el color del arco cambian durante el golpe y la recuperación se reconoce por la postura encorvada.
+
 ## Cómo evaluar la siguiente pasada
 
 En cooperativo, el triángulo sobre el personaje local y el indicador de conexión comparten color. J1 usa ámbar y J2 azul claro. La ropa y el haz de J2 tienen un matiz frío provisional para distinguirlo a distancia.

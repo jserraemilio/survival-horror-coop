@@ -9,7 +9,11 @@ func in_reach(actor: Node2D) -> bool:
 
 
 func occupied() -> bool:
-	for actor in get_tree().get_nodes_in_group("players"):
+	var actors := get_tree().get_nodes_in_group("players")
+	for creature in get_tree().get_nodes_in_group("creatures"):
+		if creature.health > 0:
+			actors.append(creature)
+	for actor in actors:
 		var feet := to_local(actor.global_position)
 		if absf(feet.x) < 43 and absf(feet.y) <= 14:
 			return true

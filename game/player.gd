@@ -5,11 +5,15 @@ signal controls(movement: Vector2, aim: Vector2, light: bool, use: bool)
 const SPEED := 114.0
 const ACCELERATION := 950.0
 const AIM_ORIGIN := Vector2(0, -41)
+@export_range(0.0, 10.0, 0.5) var recoil_pixels := 4.0
+@export_range(0.05, 0.35, 0.01) var recoil_time := 0.13
 
 var is_local := false
 var direction := Vector2.RIGHT
 var stride := 0.0
 var target := Vector2.ZERO
+var recoil_left := 0.0
+var recoil_direction := Vector2.ZERO
 
 @onready var body: Sprite2D = $Body
 @onready var torch: PointLight2D = $Torch
@@ -27,6 +31,8 @@ func reset_encounter(spawn: Vector2, facing: Vector2) -> void:
 	$Combat.reset()
 	face(facing)
 	animate_walk(0.0)
+	recoil_left = 0.0
+	body.position = Vector2.ZERO
 	reset_physics_interpolation()
 
 
@@ -38,20 +44,26 @@ func _physics_process(_delta: float) -> void:
 		controls.emit(Vector2.ZERO, direction, false, false)
 		return
 	var movement := Input.get_vector("walk_left", "walk_right", "walk_up", "walk_down")
-	var aim := aim_from_cursor(get_global_mouse_position())
+	var aim := get_global_mouse_position() - (global_position + AIM_ORIGIN)
 	aim = aim.normalized() if aim.length_squared() > 4.0 else direction
 	controls.emit(movement, aim, Input.is_action_just_pressed("flashlight"),
 			Input.is_action_just_pressed("interact"))
 
 func aim_from_cursor(cursor: Vector2) -> Vector2:
 	var creature := get_parent().get_node_or_null("Creature")
-	if creature != null and creature.health > 0:
-		var relative: Vector2 = cursor - creature.global_position
-		# The drawing extends above the feet collider. Point shots at that collider
-		# when the visible body is under the cursor.
-		if Rect2(-11, -50, 22, 52).has_point(relative):
-			return creature.global_position - global_position
+	if creature != null and creature.contains_cursor(cursor):
+		return creature.global_position - global_position
 	return cursor + Vector2(0, 30) - global_position
+
+func play_recoil(visual_aim: Vector2) -> void:
+	recoil_direction = -visual_aim
+	recoil_left = recoil_time
+	body.position = recoil_direction * recoil_pixels
+
+func _process(delta: float) -> void:
+	if recoil_left > 0.0:
+		recoil_left = maxf(0.0, recoil_left - delta)
+		body.position = recoil_direction * recoil_pixels * pow(recoil_left / recoil_time, 2.0)
 
 
 # Only the host (or a solo game) runs collision physics.

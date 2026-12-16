@@ -70,5 +70,18 @@
     "text": "El menú de opciones permite volver al inicio del encuentro. Se restauran la criatura, la puerta, la vida y la munición.",
     "decision": "El anfitrión reinicia para ambos jugadores con la conexión activa. Cada ventana conserva sus ajustes de sonido.",
     "auto": "Verificado en solitario y con dos procesos ENet. Los disparos pendientes del encuentro anterior se descartan."
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-12-16",
+    "status": "Jugable",
+    "title": "Preparar el golpe",
+    "text": "El disparo tiene retroceso y un impacto distinguible. La criatura rodea los muebles, avisa antes de atacar y se recupera después. La recarga y el cargador vacío tienen señales propias.",
+    "decision": "El invitado ve su disparo inmediatamente. El anfitrión decide daño y munición.",
+    "auto": "Puertas, navegación, golpes evitables y disparos sin duplicados en ENet.",
+    "visual": "Revisadas las dos ventanas durante las pruebas.",
+    "pending": "Valorar ritmo y sonido en una partida.",
+    "image": "preparacion-05.png",
+    "alt": "La criatura levanta los brazos y aparece un arco ámbar antes del ataque en la vista del invitado."
   }
 ]

@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.5.0 · Preparar el golpe · 2026-12-16 · Jugable
+
+El disparo tiene retroceso y un impacto distinguible. La criatura rodea los muebles, avisa antes de atacar y se recupera después. La recarga y el cargador vacío tienen señales propias.
+
+- **Decisión** — El invitado ve su disparo inmediatamente. El anfitrión decide daño y munición.
+- **Pruebas automáticas** — Puertas, navegación, golpes evitables y disparos sin duplicados en ENet.
+- **Revisión visual** — Revisadas las dos ventanas durante las pruebas.
+- **Pendiente** — Valorar ritmo y sonido en una partida.
+
+[Captura del juego](devlog/preparacion-05.png)
+
 ## 0.4.2 · Repetir el encuentro · 2026-12-16 · Jugable
 
 El menú de opciones permite volver al inicio del encuentro. Se restauran la criatura, la puerta, la vida y la munición.

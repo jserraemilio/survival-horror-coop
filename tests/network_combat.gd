@@ -3,6 +3,8 @@ var room
 var session
 var failed := false
 var args := OS.get_cmdline_user_args()
+var shots := 0
+var impacts := 0
 
 func _initialize() -> void:
 	create_timer(20).timeout.connect(func(): push_error("Tiempo agotado"); quit(1))
@@ -22,6 +24,11 @@ func pause_frames(n: int) -> void:
 func run() -> void:
 	room = load("res://game/hall.tscn").instantiate()
 	root.add_child(room)
+	room.feedback_played.connect(func(kind):
+		if kind == "shot":
+			shots += 1
+		elif kind == "hit":
+			impacts += 1)
 	session = room.get_node("Session")
 	room.local_player.set_physics_process(false)
 	if session.hosting:
@@ -44,6 +51,7 @@ func run() -> void:
 		session._combat_action(room.local_player, true, false)
 		await pause_frames(60)
 		check(room.enemy.health == 30, "Ambos jugadores dañan al mismo enemigo")
+		check(shots == 2 and impacts == 2, "Un destello y un impacto por cada disparo aceptado")
 		if "--capture" in args:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://.godot/combat-host.png")
@@ -59,6 +67,12 @@ func run() -> void:
 		await pause_frames(2)
 		check(session.joined and session.encounter == 1, "ENet sigue conectado al reiniciar")
 		check(room.local_player.position == Vector2(-56, -6) and not room.door.is_open, "Escena restaurada en el anfitrión")
+		while session.joined and session.other.get_node("Combat").magazine == 6:
+			await physics_frame
+		await pause_frames(18)
+		if session.joined:
+			room.enemy.position = session.other.position + Vector2(-19, -5)
+			room.enemy.reset_physics_interpolation()
 		while OS.is_process_running(pid):
 			await physics_frame
 		check(OS.get_process_exit_code(pid) == 0, "Resultado del invitado")
@@ -69,10 +83,17 @@ func run() -> void:
 		var aim: Vector2 = room.local_player.aim_from_cursor(room.enemy.global_position + Vector2(0, -42)).normalized()
 		session._move.rpc_id(1, Vector2.ZERO, aim, session.encounter)
 		await pause_frames(5)
-		session._combat_input.rpc_id(1, true, true, false, aim, session.encounter)
+		var before := shots
+		var combat = room.local_player.get_node("Combat")
+		session._send_guest_combat(true, true, false, aim)
+		check(shots == before + 1 and combat.magazine == 6, "Destello inmediato, munición pendiente del anfitrión")
 		await pause_frames(60)
 		check(room.enemy.health == 30, "Daño replicado al invitado")
 		check(room.local_player.get_node("Combat").magazine == 5, "Munición replicada al invitado")
+		check(shots == 2 and impacts == 2 and session.predicted_shots.is_empty(), "La confirmación no repite el disparo local")
+		session._combat_input.rpc_id(1, true, true, false, aim, session.encounter, 1)
+		await pause_frames(8)
+		check(combat.magazine == 5 and room.enemy.health == 30 and shots == 2, "Un disparo repetido no consume munición ni hace daño")
 		if "--capture" in args:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://.godot/combat-guest.png")
@@ -81,16 +102,28 @@ func run() -> void:
 		while session.encounter == 0:
 			await physics_frame
 		await pause_frames(5)
-		var combat = room.local_player.get_node("Combat")
 		check(session.joined and room.local_player.position == Vector2(56, -6), "El invitado regresa al inicio sin reconectar")
 		check(room.enemy.health == room.enemy.max_health and not room.door.is_open, "Criatura y puerta restauradas en el invitado")
 		check(combat.health == combat.max_health and combat.magazine == combat.magazine_size, "Vida y munición restauradas en el invitado")
-		session._combat_input.rpc_id(1, true, true, false, aim, 0)
+		session._combat_input.rpc_id(1, true, true, false, aim, 0, 2)
 		await pause_frames(10)
 		check(combat.magazine == combat.magazine_size, "Se descarta un disparo enviado antes del reinicio")
-		session._combat_input.rpc_id(1, true, true, false, aim, session.encounter)
+		session._send_guest_combat(true, true, false, aim)
 		await pause_frames(10)
 		check(combat.magazine == combat.magazine_size - 1, "El invitado puede volver a disparar")
+		while room.enemy.state != room.enemy.State.WINDUP:
+			await physics_frame
+		check(combat.health == combat.max_health, "El invitado recibe el aviso antes del daño")
+		if "--capture" in args:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://.godot/combat-windup.png")
+		for i in 28:
+			session._move.rpc_id(1, Vector2.RIGHT, Vector2.UP, session.encounter)
+			await physics_frame
+		session._move.rpc_id(1, Vector2.ZERO, Vector2.UP, session.encounter)
+		while room.enemy.state != room.enemy.State.RECOVERY:
+			await physics_frame
+		check(combat.health == combat.max_health, "El invitado evita el golpe con movimiento normal")
 		session.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	print("Fallos red combate: ", int(failed))
 	quit(1 if failed else 0)

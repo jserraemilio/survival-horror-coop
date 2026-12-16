@@ -28,11 +28,17 @@
 - [x] Daño y munición calculados por el anfitrión y replicados al invitado. Prueba de impactos de ambos jugadores en dos procesos ENet.
 - [x] Menú y opciones locales de volumen y silencio. Volumen inicial al 50 %.
 
-Quedan por evaluar la comodidad del apuntado, el sonido provisional y el comportamiento del enemigo al rodear muebles en partidas reales. El enemigo no usa navegación avanzada y puede quedarse bloqueado con obstáculos complejos.
+La respuesta del apuntado y el sonido provisional siguen pendientes de valoración en una partida real.
 
 ## Corregido · 0.4.1
 
 - [x] Los disparos apuntados a la silueta visible de la criatura usan su posición física. Probados ocho ángulos, tres alturas y bloqueo por la puerta, además de disparos laterales desde ambos pares ENet.
+
+## Implementado · 0.5.0
+
+- [x] Retroceso y destello, reacción del enemigo y sonidos distintos para disparo, impacto, recarga y cargador vacío.
+- [x] Preparación, golpe y recuperación, con rutas alrededor del mobiliario y la puerta. Se esquiva mediante el movimiento habitual.
+- [x] El invitado puede mostrar el disparo inmediatamente. El anfitrión confirma el daño y la munición una sola vez por solicitud de disparo.
 
 ## Siguiente prueba propuesta
 
