@@ -10,6 +10,8 @@ La referencia de ritmo es Resident Evil. Queremos que cada desplazamiento tenga 
 
 Una o dos personas pueden recorrer el vestíbulo, dirigir su haz independientemente del movimiento, apagar la linterna, rodear los muebles y cruzar una puerta compartida. Cada una tiene su propia cámara. La acción contextual depende de la distancia y comprueba que ningún jugador ocupe el umbral antes de cerrar. El rellano permite volver a entrar. No hay condición de victoria ni derrota.
 
+El primer encuentro añade una pistola, munición limitada y una criatura lenta con visión, oído y ataque cercano. El jugador apunta manteniendo el botón derecho y se desplaza más despacio. La criatura recuerda durante unos segundos dónde vio u oyó a un jugador. Al agotar la vida el superviviente queda inmóvil. La recuperación y las condiciones de derrota siguen pendientes.
+
 La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado. Si este vuelve, aparece de nuevo en el vestíbulo y recibe el estado actual de la puerta. Falta validar la experiencia en dos equipos.
 
 La primera prueba consiste en seguir el rastro hasta la puerta y volver a oscuras. Interesa comprobar si se entiende dónde caminar, si se distingue qué bloquea el paso y si el personaje sigue siendo legible al pasar detrás del mobiliario.

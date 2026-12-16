@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://art/survivor.png" id="2"]
 [ext_resource type="Texture2D" path="res://art/beam.png" id="3"]
 [ext_resource type="Texture2D" path="res://art/halo.png" id="4"]
+[ext_resource type="Script" path="res://game/combat.gd" id="5"]
 
 [sub_resource type="CircleShape2D" id="Feet"]
 radius = 9.0
@@ -14,6 +15,9 @@ script = ExtResource("1")
 
 [node name="Feet" type="CollisionShape2D" parent="."]
 shape = SubResource("Feet")
+
+[node name="Combat" type="Node" parent="."]
+script = ExtResource("5")
 
 [node name="Body" type="Sprite2D" parent="."]
 light_mask = 2
@@ -47,6 +51,6 @@ process_callback = 0
 enabled = false
 position = Vector2(0, -63)
 limit_left = -522
-limit_top = -346
+limit_top = -520
 limit_right = 522
 limit_bottom = 268

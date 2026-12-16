@@ -11,8 +11,12 @@ config_version=5
 [application]
 
 config/name="Survival Horror Coop"
-run/main_scene="res://game/hall.tscn"
+run/main_scene="res://game/menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[autoload]
+
+AudioSettings="*res://game/audio_settings.gd"
 
 [display]
 

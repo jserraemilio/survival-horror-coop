@@ -37,5 +37,18 @@
     "pending": "Medir la respuesta del invitado entre dos equipos.",
     "image": "cooperativo-03.png",
     "alt": "Vista del invitado con ambos supervivientes y la puerta abierta en una sesión ENet."
+  },
+  {
+    "version": "0.4.0",
+    "date": "2026-12-16",
+    "status": "Prototipo",
+    "title": "El primer encuentro",
+    "text": "Dos jugadores pueden enfrentarse a una criatura en el vestíbulo y la estancia contigua. Hay pistola, recarga, salud y munición limitada.",
+    "decision": "El anfitrión resuelve los disparos y el daño para mantener un enemigo compartido.",
+    "auto": "Pruebas de combate, puerta, recarga, menú y dos procesos ENet.",
+    "visual": "Revisadas las dos cámaras, el HUD y el menú.",
+    "pending": "Validar el sonido y el manejo en una partida real de dos personas.",
+    "image": "combate-04.png",
+    "alt": "Dos jugadores en la habitación contigua durante una prueba del combate."
   }
 ]

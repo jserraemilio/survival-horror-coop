@@ -25,7 +25,15 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 | Ratón | Orientar al personaje y apuntar la linterna. |
 | F | Apagar o encender el haz. |
 | E | Abrir o cerrar cuando aparezca el aviso. |
+| Botón derecho del ratón | Mantener para apuntar y caminar más despacio. |
+| Botón izquierdo | Disparar mientras se apunta. |
+| R | Recargar con munición de reserva. |
+| Escape | Abrir o cerrar las opciones de sonido durante la partida. |
 | Alt + F4 | Salir de la ventana del juego. |
+
+El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen comienza al 50 % cada vez que se inicia el juego. En cooperativo, cada ventana tiene sus propios controles de sonido y Escape no pausa la partida compartida.
+
+La criatura puede oír los disparos, perseguir a los jugadores que ve y atacar de cerca. La puerta cerrada bloquea su visión y los disparos. Al llegar a cero de vida el personaje queda inmóvil. El combate y los efectos gráficos y sonoros son provisionales.
 
 La cámara sigue al personaje local y se detiene cerca de los bordes.
 
@@ -52,6 +60,9 @@ En la misma terminal, tras importar los recursos, ejecuta la prueba sin ventana.
 
 ```powershell
 & $godot --path . --headless --fixed-fps 60 --script res://tests/check.gd
+& $godot --path . --headless --fixed-fps 60 --script res://tests/combat.gd
+& $godot --path . --headless --script res://tests/menu.gd
+& $godot --path . --headless --script res://tests/network_combat.gd -- --local-host --port=27932
 # Dos procesos ENet. El anfitrión inicia y verifica dos conexiones sucesivas.
 & $godot --path . --headless --script res://tests/coop.gd -- --local-host --port=27931
 ```

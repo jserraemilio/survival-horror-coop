@@ -1,0 +1,47 @@
+extends CanvasLayer
+
+var panel: PanelContainer
+var slider: HSlider
+var label: Label
+var muted: CheckButton
+
+func _ready() -> void:
+	layer = 10
+	panel = PanelContainer.new()
+	panel.position = Vector2(220, 100)
+	panel.custom_minimum_size = Vector2(300, 180)
+	add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "OPCIONES"
+	box.add_child(title)
+	label = Label.new()
+	box.add_child(label)
+	slider = HSlider.new()
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = AudioServer.get_bus_volume_linear(0) * 100
+	slider.value_changed.connect(_change_volume)
+	box.add_child(slider)
+	muted = CheckButton.new()
+	muted.text = "Silenciar"
+	muted.button_pressed = AudioServer.is_bus_mute(0)
+	muted.toggled.connect(func(value): AudioServer.set_bus_mute(0, value))
+	box.add_child(muted)
+	var close := Button.new()
+	close.text = "Volver"
+	close.pressed.connect(func(): panel.hide())
+	box.add_child(close)
+	_change_volume(slider.value)
+	panel.hide()
+
+func _change_volume(value: float) -> void:
+	AudioServer.set_bus_volume_linear(0, value / 100.0)
+	label.text = "Volumen  %d %%" % int(value)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		panel.visible = not panel.visible
+		get_viewport().set_input_as_handled()

@@ -23,6 +23,15 @@
 
 ## Siguiente prueba propuesta
 
+## Implementado · 0.4.0
+
+- [x] Pistola semiautomática, salud, recarga y munición limitada, con HUD y efectos provisionales.
+- [x] Criatura con detección visual, reacción a disparos, persecución, ataque y muerte. Nueva estancia conectada.
+- [x] Daño y munición calculados por el anfitrión y replicados al invitado. Prueba de impactos de ambos jugadores en dos procesos ENet.
+- [x] Menú y opciones locales de volumen y silencio. Volumen inicial al 50 %.
+
+Quedan por evaluar la comodidad del apuntado, el sonido provisional y el comportamiento del enemigo al rodear muebles en partidas reales. El enemigo no usa navegación avanzada y puede quedarse bloqueado con obstáculos complejos.
+
 Jugar en dos equipos en la misma red. Evaluar el retardo de J2 y la estabilidad al abrir y cruzar la puerta con los dos personajes. La prueba por Internet queda pendiente.
 
 ## Pendiente de evaluar

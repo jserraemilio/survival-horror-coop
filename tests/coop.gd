@@ -117,7 +117,7 @@ func guest() -> void:
 	actor.controls.emit(Vector2.ZERO, Vector2.LEFT, false, true)
 	await wait_ticks(12)
 	check(hall.door.is_open and hall.door.occupied(), "Umbral protegido")
-	await walk_until(Vector2.UP, -197)
+	await walk_until(Vector2.UP, -185)
 	actor.controls.emit(Vector2.ZERO, Vector2.LEFT, false, true)
 	await wait_ticks(30)
 	check(not hall.door.is_open and session.other.torch.visible, "Cierre y luz replicados")

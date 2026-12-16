@@ -25,6 +25,8 @@ Las paredes laterales y los objetos apoyados en ellas comparten diagonales 2:1. 
 
 Los dibujos se generan fuera del juego con formas, paletas y grano de semilla fija. El superviviente usa cuatro fotogramas por vista y refleja el perfil. El objetivo posterior es mejorar anatomía, transiciones de pose, materiales y deterioro. La escalera, el HUD y las criaturas quedan pendientes de diseño.
 
+La segunda estancia y la criatura usan formas y colores deliberadamente provisionales. El HUD de combate muestra vida y munición en texto. Destellos cálidos señalan disparos y rojos indican impactos o daño.
+
 ## Cómo evaluar la siguiente pasada
 
 En cooperativo, el triángulo sobre el personaje local y el indicador de conexión comparten color. J1 usa ámbar y J2 azul claro. La ropa y el haz de J2 tienen un matiz frío provisional para distinguirlo a distancia.

@@ -20,6 +20,9 @@ var guest_aim := Vector2.LEFT
 var input_age := 0.0
 var connecting_time := 0.0
 var role := ""
+var display_status := ""
+var guest_aiming := false
+var sent_aiming := false
 
 
 func start(room: Node2D) -> void:
@@ -40,7 +43,6 @@ func start(room: Node2D) -> void:
 	hall.local_player = local
 	local.controls.connect(_controls)
 	if not hosting and not client:
-		set_physics_process(false)
 		return
 
 	role = "J1  ·  Anfitrión" if hosting else "J2  ·  Invitado"
@@ -94,7 +96,7 @@ func _mark_local() -> void:
 
 
 func _status(message: String) -> void:
-	hall.get_node("Overlay/Connection").text = role + "    " + message
+	display_status = role + "    " + message
 	print(role, "   ", message)
 
 
@@ -152,14 +154,51 @@ func _notification(what: int) -> void:
 
 
 func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
+	var aiming := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and (DisplayServer.get_name() == "headless" or get_window().has_focus())
+	var shoot := aiming and Input.is_action_just_pressed("shoot")
+	var reload := Input.is_action_just_pressed("reload")
 	if peer == null or hosting:
-		local.apply_motion(motion, aim, get_physics_process_delta_time())
+		local.apply_motion(motion * (local.get_node("Combat").aiming_speed if aiming else 1.0), aim, get_physics_process_delta_time())
 		_actions(local, light, use)
+		_combat_action(local, shoot, reload)
 	elif joined:
 		local.face(aim)
 		_move.rpc_id(1, motion, aim)
 		if light or use:
 			_request.rpc_id(1, light, use, hall.door.is_open)
+		if shoot or reload or aiming != sent_aiming:
+			_combat_input.rpc_id(1, aiming, shoot, reload, aim)
+			sent_aiming = aiming
+
+func _combat_action(actor: CharacterBody2D, shoot: bool, reload: bool) -> void:
+	var c = actor.get_node("Combat")
+	if reload:
+		c.reload()
+	if shoot and c.fire():
+		hall.enemy.hear(actor.position)
+		hall.feedback(actor.position, "shot")
+		if hosting and joined:
+			_feedback.rpc_id(guest_id, actor.position, "shot")
+		var origin: Vector2 = actor.global_position
+		var ray := PhysicsRayQueryParameters2D.create(origin, origin + actor.direction * c.range_pixels, 3, [actor.get_rid()])
+		var hit: Dictionary = hall.get_world_2d().direct_space_state.intersect_ray(ray)
+		if hit and hit.collider == hall.enemy:
+			hall.enemy.hurt(c.shot_damage)
+			hall.feedback(hall.enemy.position, "hit")
+			if hosting and joined:
+				_feedback.rpc_id(guest_id, hall.enemy.position, "hit")
+
+@rpc("authority", "call_remote", "reliable")
+func _feedback(at: Vector2, kind: String) -> void:
+	hall.feedback(at, kind)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _combat_input(aiming: bool, shoot: bool, reload: bool, aim := Vector2.ZERO) -> void:
+	if hosting and joined and multiplayer.get_remote_sender_id() == guest_id:
+		guest_aiming = aiming
+		if shoot and aim.is_finite() and not aim.is_zero_approx():
+			other.face(aim.limit_length())
+		_combat_action(other, shoot and aiming, reload)
 
 
 func _actions(actor: CharacterBody2D, light: bool, use: bool) -> void:
@@ -187,8 +226,15 @@ func _request(light: bool, use: bool, was_open: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if peer == null or hosting:
+		local.get_node("Combat").tick(delta)
+		var players: Array = [local]
+		if joined and is_instance_valid(other):
+			other.get_node("Combat").tick(delta)
+			players.append(other)
+		hall.enemy.step(delta, players)
 	if not joined:
-		if not hosting:
+		if peer != null and not hosting:
 			connecting_time += delta
 			if connecting_time > 8.0:
 				_fail("Sin respuesta del anfitrión")
@@ -197,12 +243,29 @@ func _physics_process(delta: float) -> void:
 		input_age += delta
 		if input_age > 0.25:
 			guest_motion = Vector2.ZERO
-		other.apply_motion(guest_motion, guest_aim, delta)
+		other.apply_motion(guest_motion * (other.get_node("Combat").aiming_speed if guest_aiming else 1.0), guest_aim, delta)
 		_state.rpc_id(guest_id, local.position, local.direction, local.torch.visible,
 				other.position, other.torch.visible, hall.door.is_open)
+		var a = local.get_node("Combat")
+		var b = other.get_node("Combat")
+		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, a.health, b.health, b.magazine, b.reserve, b.reload_left)
 	elif has_snapshot:
 		local.follow_snapshot(delta)
 		other.follow_snapshot(delta)
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _combat_state(enemy_pos: Vector2, enemy_hp: int, host_hp: int, guest_hp: int, ammo: int, reserve: int, reloading: float) -> void:
+	if joined and not hosting:
+		hall.enemy.position = enemy_pos
+		if hall.enemy.health != enemy_hp:
+			hall.enemy.health = enemy_hp
+			hall.enemy.queue_redraw()
+		other.get_node("Combat").health = host_hp
+		var c = local.get_node("Combat")
+		c.health = guest_hp
+		c.magazine = ammo
+		c.reserve = reserve
+		c.reload_left = reloading
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.4.0 · El primer encuentro · 2026-12-16 · Prototipo
+
+Dos jugadores pueden enfrentarse a una criatura en el vestíbulo y la estancia contigua. Hay pistola, recarga, salud y munición limitada.
+
+- **Decisión** — El anfitrión resuelve los disparos y el daño para mantener un enemigo compartido.
+- **Pruebas automáticas** — Pruebas de combate, puerta, recarga, menú y dos procesos ENet.
+- **Revisión visual** — Revisadas las dos cámaras, el HUD y el menú.
+- **Pendiente** — Validar el sonido y el manejo en una partida real de dos personas.
+
+[Captura del juego](devlog/combate-04.png)
+
 ## 0.3.0 · Dos linternas en el vestíbulo · 2026-12-16 · Jugable
 
 El cooperativo ENet ya funciona en dos ventanas. Cada jugador controla su cámara y linterna. Ambos comparten la puerta.

@@ -23,11 +23,13 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if not is_local:
 		return
-	if DisplayServer.get_name() != "headless" and not get_window().has_focus():
+	var options := get_parent().get_parent().get_node_or_null("Options")
+	if (DisplayServer.get_name() != "headless" and not get_window().has_focus()) or (options != null and options.panel.visible):
 		controls.emit(Vector2.ZERO, direction, false, false)
 		return
 	var movement := Input.get_vector("walk_left", "walk_right", "walk_up", "walk_down")
-	var aim := get_global_mouse_position() - (global_position + AIM_ORIGIN)
+	# The cursor targets the creature's body, while collision shapes sit at the feet.
+	var aim := get_global_mouse_position() + Vector2(0, 30) - global_position
 	aim = aim.normalized() if aim.length_squared() > 4.0 else direction
 	controls.emit(movement, aim, Input.is_action_just_pressed("flashlight"),
 			Input.is_action_just_pressed("interact"))
@@ -35,6 +37,8 @@ func _physics_process(_delta: float) -> void:
 
 # Only the host (or a solo game) runs collision physics.
 func apply_motion(movement: Vector2, aim: Vector2, delta: float) -> void:
+	if $Combat.health <= 0:
+		movement = Vector2.ZERO
 	velocity = velocity.move_toward(movement.limit_length() * SPEED, ACCELERATION * delta)
 	move_and_slide()
 	face(aim)
