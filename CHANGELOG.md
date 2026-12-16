@@ -2,6 +2,15 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.4.1 · Disparos desde cualquier ángulo · 2026-12-16 · Corregido
+
+El cursor reconoce el cuerpo visible de la criatura y dirige el disparo a su posición física, también desde los laterales.
+
+- **Decisión** — La trayectoria conserva las colisiones para que una puerta o mueble pueda detener el disparo.
+- **Pruebas automáticas** — Ocho direcciones, tres alturas, un fallo deliberado y dos disparos laterales por ENet.
+- **Revisión visual** — Revisadas las dos ventanas durante la prueba de red.
+- **Pendiente** — Comprobar la sensación del apuntado en una partida real.
+
 ## 0.4.0 · El primer encuentro · 2026-12-16 · Prototipo
 
 Dos jugadores pueden enfrentarse a una criatura en el vestíbulo y la estancia contigua. Hay pistola, recarga, salud y munición limitada.

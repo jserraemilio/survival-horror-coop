@@ -28,11 +28,20 @@ func _physics_process(_delta: float) -> void:
 		controls.emit(Vector2.ZERO, direction, false, false)
 		return
 	var movement := Input.get_vector("walk_left", "walk_right", "walk_up", "walk_down")
-	# The cursor targets the creature's body, while collision shapes sit at the feet.
-	var aim := get_global_mouse_position() + Vector2(0, 30) - global_position
+	var aim := aim_from_cursor(get_global_mouse_position())
 	aim = aim.normalized() if aim.length_squared() > 4.0 else direction
 	controls.emit(movement, aim, Input.is_action_just_pressed("flashlight"),
 			Input.is_action_just_pressed("interact"))
+
+func aim_from_cursor(cursor: Vector2) -> Vector2:
+	var creature := get_parent().get_node_or_null("Creature")
+	if creature != null and creature.health > 0:
+		var relative: Vector2 = cursor - creature.global_position
+		# The drawing extends above the feet collider. Point shots at that collider
+		# when the visible body is under the cursor.
+		if Rect2(-11, -50, 22, 52).has_point(relative):
+			return creature.global_position - global_position
+	return cursor + Vector2(0, 30) - global_position
 
 
 # Only the host (or a solo game) runs collision physics.

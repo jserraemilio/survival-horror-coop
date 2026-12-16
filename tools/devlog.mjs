@@ -20,8 +20,7 @@ for (const e of entries) {
   <header><span>v${escape(version)}</span><time datetime="${escape(e.date)}">${date.format(new Date(e.date))}</time><b>${escape(status)}</b></header>
   <h2>${escape(title)}</h2>
   <div class="entry">
-    ${image ? `<a href="${image}"><img src="${image}" alt="${escape(alt)}" loading="lazy"></a>` : ''}
-    <div><p>${escape(text)}</p><dl>
+${image ? `    <a href="${image}"><img src="${image}" alt="${escape(alt)}" loading="lazy"></a>\n` : ''}    <div><p>${escape(text)}</p><dl>
       ${lines.map(([k, label]) => `<dt>${label}</dt><dd>${escape(e[k])}</dd>`).join('\n      ')}
     </dl></div>
   </div>

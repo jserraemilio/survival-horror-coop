@@ -50,5 +50,16 @@
     "pending": "Validar el sonido y el manejo en una partida real de dos personas.",
     "image": "combate-04.png",
     "alt": "Dos jugadores en la habitación contigua durante una prueba del combate."
+  },
+  {
+    "version": "0.4.1",
+    "date": "2026-12-16",
+    "status": "Corregido",
+    "title": "Disparos desde cualquier ángulo",
+    "text": "El cursor reconoce el cuerpo visible de la criatura y dirige el disparo a su posición física, también desde los laterales.",
+    "decision": "La trayectoria conserva las colisiones para que una puerta o mueble pueda detener el disparo.",
+    "auto": "Ocho direcciones, tres alturas, un fallo deliberado y dos disparos laterales por ENet.",
+    "visual": "Revisadas las dos ventanas durante la prueba de red.",
+    "pending": "Comprobar la sensación del apuntado en una partida real."
   }
 ]

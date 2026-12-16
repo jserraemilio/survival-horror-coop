@@ -27,8 +27,8 @@ func run() -> void:
 	if session.hosting:
 		room.enemy.position = Vector2(0, -300)
 		room.enemy.speed = 0
-		room.local_player.position = Vector2(-40, -280)
-		room.local_player.face(Vector2(40, -20))
+		room.local_player.position = Vector2(-70, -300)
+		room.local_player.face(room.local_player.aim_from_cursor(room.enemy.global_position + Vector2(0, -42)))
 		var opt := PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--log-file", ".godot/net-combat-guest.log", "--script", "res://tests/network_combat.gd", "--", "--local-client", "--port=27932"])
 		if "--capture" in args:
 			opt.append("--capture")
@@ -37,9 +37,9 @@ func run() -> void:
 		var pid := OS.create_process(OS.get_executable_path(), opt)
 		while not session.joined:
 			await physics_frame
-		session.other.position = Vector2(0, -240)
-		session.other.face(Vector2.UP)
-		session.guest_aim = Vector2.UP
+		session.other.position = Vector2(70, -300)
+		session.other.face(Vector2.LEFT)
+		session.guest_aim = Vector2.LEFT
 		await pause_frames(30)
 		session._combat_action(room.local_player, true, false)
 		await pause_frames(60)
@@ -54,9 +54,10 @@ func run() -> void:
 		while not session.has_snapshot:
 			await physics_frame
 		await pause_frames(30)
-		session._move.rpc_id(1, Vector2.ZERO, Vector2.UP)
+		var aim: Vector2 = room.local_player.aim_from_cursor(room.enemy.global_position + Vector2(0, -42)).normalized()
+		session._move.rpc_id(1, Vector2.ZERO, aim)
 		await pause_frames(5)
-		session._combat_input.rpc_id(1, true, true, false, Vector2.UP)
+		session._combat_input.rpc_id(1, true, true, false, aim)
 		await pause_frames(60)
 		check(room.enemy.health == 30, "Daño replicado al invitado")
 		check(room.local_player.get_node("Combat").magazine == 5, "Munición replicada al invitado")
