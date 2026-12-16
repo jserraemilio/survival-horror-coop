@@ -83,5 +83,17 @@
     "pending": "Valorar ritmo y sonido en una partida.",
     "image": "preparacion-05.png",
     "alt": "La criatura levanta los brazos y aparece un arco ámbar antes del ataque en la vista del invitado."
+  },
+  {
+    "version": "0.5.0-tools.1",
+    "date": "2026-12-16",
+    "status": "Herramientas",
+    "title": "Inspección del juego con Godot MCP",
+    "text": "El piloto local de Godot MCP 0.1.2 permite observar cada jugador por separado sin abrir el editor.",
+    "decision": "El addon vive en una copia de pruebas. Los puertos del piloto son locales y las pruebas nativas siguen siendo la referencia.",
+    "auto": "Verificados Godot 4.8, entradas, depuración y sincronización ENet.",
+    "visual": "Capturas reales de anfitrión e invitado.",
+    "image": "mcp-piloto.png",
+    "alt": "Captura del invitado tomada por Godot MCP con los dos jugadores conectados."
   }
 ]
