@@ -8,13 +8,15 @@ La referencia de ritmo es Resident Evil. Queremos que cada desplazamiento tenga 
 
 ## Qué se puede jugar ahora
 
-Una persona puede recorrer el vestíbulo, dirigir el haz independientemente del movimiento, apagar la linterna, rodear los muebles y cruzar una puerta. La acción contextual depende de la distancia y comprueba que el umbral esté libre antes de cerrar. El rellano permite volver a entrar. No hay condición de victoria ni derrota.
+Una o dos personas pueden recorrer el vestíbulo, dirigir su haz independientemente del movimiento, apagar la linterna, rodear los muebles y cruzar una puerta compartida. Cada una tiene su propia cámara. La acción contextual depende de la distancia y comprueba que ningún jugador ocupe el umbral antes de cerrar. El rellano permite volver a entrar. No hay condición de victoria ni derrota.
+
+La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado. Si este vuelve, aparece de nuevo en el vestíbulo y recibe el estado actual de la puerta. Falta validar la experiencia en dos equipos.
 
 La primera prueba consiste en seguir el rastro hasta la puerta y volver a oscuras. Interesa comprobar si se entiende dónde caminar, si se distingue qué bloquea el paso y si el personaje sigue siendo legible al pasar detrás del mobiliario.
 
 ## Alcance confirmado para más adelante
 
-- Dos jugadores en línea, cada uno con cámara y linterna propias.
+- Validar las partidas entre dos equipos y evaluar el retardo de los controles del invitado.
 - Exploración de estancias conectadas, inventario limitado, puzles y cooperación.
 - Encuentros con criaturas y decisiones tácticas sobre munición y otros recursos escasos.
 

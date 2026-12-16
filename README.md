@@ -27,7 +27,24 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 | E | Abrir o cerrar cuando aparezca el aviso. |
 | Alt + F4 | Salir de la ventana del juego. |
 
-El ángulo de cámara es fijo. La cámara sigue al personaje y se detiene cerca de los bordes. El prototipo se ejecuta en local para una persona.
+La cámara sigue al personaje local y se detiene cerca de los bordes.
+
+## Cooperativo para dos
+
+Haz doble clic en `play-coop.bat`. El anfitrión (J1, ámbar) aparece a la izquierda y el invitado (J2, azul) a la derecha. Espera a que ambas ventanas indiquen **2/2 · Conectados**. Haz clic en una ventana para controlarla o alterna con Alt + Tab. El triángulo marca a tu personaje. Con un teclado y un ratón se juega por turnos de control.
+
+Prueba a apagar una linterna y a abrir la puerta desde una ventana. Cruza con el otro personaje y observa qué pasa si intentas cerrar con alguien en el umbral. Puedes cerrar las ventanas por separado. El anfitrión puede seguir jugando si sale J2. Para volver a añadir al invitado local ejecuta `.\play.bat -- --local-client`. Si se pierde el anfitrión, el invitado puede pulsar **R** cuando el anfitrión vuelva a estar disponible.
+
+La pareja local usa solo `127.0.0.1`. Para probar entre dos equipos de una red de confianza, usa la misma versión en ambos y ejecuta estos comandos por separado desde la raíz. Sustituye la IP de ejemplo por la del anfitrión.
+
+```powershell
+# En el primer equipo
+.\play.bat -- --host
+# En el segundo equipo
+.\play.bat -- --join=192.168.1.25
+```
+
+ENet usa UDP 27841. Puedes añadir `--port=27900` después del rol en ambos equipos. El modo `--host` escucha en las interfaces de red y admite un invitado sin autenticación. No hay servidor de encuentro, retransmisión ni gestión de NAT. Hasta ahora solo se ha validado en un ordenador.
 
 ## Verificar cambios
 
@@ -35,6 +52,8 @@ En la misma terminal, tras importar los recursos, ejecuta la prueba sin ventana.
 
 ```powershell
 & $godot --path . --headless --fixed-fps 60 --script res://tests/check.gd
+# Dos procesos ENet. El anfitrión inicia y verifica dos conexiones sucesivas.
+& $godot --path . --headless --script res://tests/coop.gd -- --local-host --port=27931
 ```
 
 Para verificar la cámara, repite el recorrido a frecuencias de render diferentes de la física del juego.
@@ -48,6 +67,7 @@ Las siguientes pruebas gráficas requieren autorización para ejecución automá
 ```powershell
 & $godot --path . --fixed-fps 60 --script res://tests/check.gd -- --capture
 & $godot --path . --fixed-fps 144 --script res://tests/camera.gd -- --pixels
+& $godot --path . --script res://tests/coop.gd -- --local-host --port=27931 --capture
 ```
 
 ## Diario
@@ -58,5 +78,6 @@ Añade los hitos al final de [entries.json](devlog/entries.json). Una captura op
 
 - [game/hall.tscn](game/hall.tscn) define el espacio, la iluminación ambiente y el aviso. [game/hall.gd](game/hall.gd) coloca los cuerpos, crea las luces y añade el jugador al iniciar.
 - [game/player.gd](game/player.gd) gestiona movimiento y orientación. [game/door.gd](game/door.gd) controla la puerta.
+- [game/session.gd](game/session.gd) gestiona las conexiones, los controles de cada jugador y las actualizaciones de estado del anfitrión.
 - `art/` contiene los PNG listos para usar. Para redibujarlos de forma opcional, ejecuta `node tools/draw.mjs` desde la raíz con Node 24 y repite la importación. Se sobrescriben los gráficos provisionales. No requiere paquetes npm.
 - [Diseño](GAME_DESIGN.md), [dirección artística](ART_DIRECTION.md), [hoja de ruta](ROADMAP.md) y [guía de trabajo](AGENTS.md).

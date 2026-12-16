@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.3.0 · Dos linternas en el vestíbulo · 2026-12-16 · Jugable
+
+El cooperativo ENet ya funciona en dos ventanas. Cada jugador controla su cámara y linterna. Ambos comparten la puerta.
+
+- **Decisión** — El anfitrión resuelve las colisiones para que ambos vean el mismo resultado.
+- **Pruebas automáticas** — Dos procesos verifican el movimiento, las luces, el umbral ocupado y la reconexión del invitado.
+- **Revisión visual** — Dos encuadres independientes y marcadores de jugador en ámbar y azul.
+- **Pendiente** — Medir la respuesta del invitado entre dos equipos.
+
+[Captura del juego](devlog/cooperativo-03.png)
+
 ## 0.2.0 · Una cámara más estable · 2026-12-16 · Jugable
 
 El cuadro y la ventana siguen la pared. El reloj, la cómoda y los sillones ganan volumen. Estrenamos el diario y dos modos de trabajo.

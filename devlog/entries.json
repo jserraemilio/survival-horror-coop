@@ -24,5 +24,18 @@
     "pending": "Probar la comodidad en recorridos horizontales y diagonales.",
     "image": "vestibulo-02.png",
     "alt": "Reloj, ventana y retrato alineados con las paredes diagonales del vestíbulo."
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-12-16",
+    "status": "Jugable",
+    "title": "Dos linternas en el vestíbulo",
+    "text": "El cooperativo ENet ya funciona en dos ventanas. Cada jugador controla su cámara y linterna. Ambos comparten la puerta.",
+    "decision": "El anfitrión resuelve las colisiones para que ambos vean el mismo resultado.",
+    "auto": "Dos procesos verifican el movimiento, las luces, el umbral ocupado y la reconexión del invitado.",
+    "visual": "Dos encuadres independientes y marcadores de jugador en ámbar y azul.",
+    "pending": "Medir la respuesta del invitado entre dos equipos.",
+    "image": "cooperativo-03.png",
+    "alt": "Vista del invitado con ambos supervivientes y la puerta abierta en una sesión ENet."
   }
 ]

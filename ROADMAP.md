@@ -15,15 +15,15 @@
 - [x] Seguimiento interpolado de cámara y mediciones de desplazamiento en tres direcciones.
 - [x] Preferencia local HEADLESS/PREVIEW, lanzadores de Windows y [diario visual](devlog/index.html) generado desde JSON.
 
-## Próxima iteración acordada · Dos jugadores
+## Implementado · 0.3.0
 
-Objetivo confirmado de usar ENet y multijugador nativo de Godot. Hoy solo se instancia un jugador en partida. La prueba añade un segundo cuerpo sin entrada ni cámara local para validar la separación. Todavía no hay conexiones ni sincronización.
+- [x] Partida ENet de dos jugadores en ventanas independientes con `play-coop.bat`. Alojamiento y conexión por IP desde la terminal.
+- [x] El anfitrión calcula el movimiento, las colisiones y la puerta. Ambos ven los haces y la orientación del compañero.
+- [x] Entrada, desconexión y nueva entrada del invitado. Pruebas automáticas entre procesos en el mismo PC.
 
-Propuesta técnica para validar en dos ventanas antes de probar entre equipos.
+## Siguiente prueba propuesta
 
-1. Añadir acciones de alojar y unirse por dirección. Instanciar un actor por identificador de par y activar la cámara del local.
-2. Probar autoridad del anfitrión sobre posiciones y puerta. Compartir orientación y encendido de la linterna.
-3. Verificar que ambos ven la misma puerta, que ninguno queda atrapado y que al desconectarse uno se retira su personaje.
+Jugar en dos equipos en la misma red. Evaluar el retardo de J2 y la estabilidad al abrir y cruzar la puerta con los dos personajes. La prueba por Internet queda pendiente.
 
 ## Pendiente de evaluar
 

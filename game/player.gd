@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-signal interaction_requested(actor: CharacterBody2D)
+signal controls(movement: Vector2, aim: Vector2, light: bool, use: bool)
 
 const SPEED := 114.0
 const ACCELERATION := 950.0
@@ -9,6 +9,7 @@ const AIM_ORIGIN := Vector2(0, -41)
 var is_local := false
 var direction := Vector2.RIGHT
 var stride := 0.0
+var target := Vector2.ZERO
 
 @onready var body: Sprite2D = $Body
 @onready var torch: PointLight2D = $Torch
@@ -19,30 +20,42 @@ func _ready() -> void:
 	reset_physics_interpolation()
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if not is_local:
+		return
+	if DisplayServer.get_name() != "headless" and not get_window().has_focus():
+		controls.emit(Vector2.ZERO, direction, false, false)
 		return
 	var movement := Input.get_vector("walk_left", "walk_right", "walk_up", "walk_down")
 	var aim := get_global_mouse_position() - (global_position + AIM_ORIGIN)
-	apply_motion(movement, aim, delta)
-	if Input.is_action_just_pressed("flashlight"):
-		torch.visible = not torch.visible
-	if Input.is_action_just_pressed("interact"):
-		interaction_requested.emit(self)
+	aim = aim.normalized() if aim.length_squared() > 4.0 else direction
+	controls.emit(movement, aim, Input.is_action_just_pressed("flashlight"),
+			Input.is_action_just_pressed("interact"))
 
 
-# The motion step can also be driven by a peer's input.
+# Only the host (or a solo game) runs collision physics.
 func apply_motion(movement: Vector2, aim: Vector2, delta: float) -> void:
 	velocity = velocity.move_toward(movement.limit_length() * SPEED, ACCELERATION * delta)
 	move_and_slide()
 	face(aim)
-	var distance := get_position_delta().length()
+	animate_walk(get_position_delta().length())
+
+
+func follow_snapshot(delta: float) -> void:
+	var before := position
+	position = position.lerp(target, 1.0 - exp(-32.0 * delta))
+	if position.distance_squared_to(target) < 0.01:
+		position = target
+	animate_walk(position.distance_to(before))
+
+
+func animate_walk(distance: float) -> void:
 	stride = fmod(stride + distance / 8.0, 4.0) if distance > 0.05 else 0.0
 	body.frame_coords = Vector2i(int(stride), body.frame_coords.y)
 
 
 func face(aim: Vector2) -> void:
-	if aim.length_squared() > 4.0:
+	if not aim.is_zero_approx():
 		direction = aim.normalized()
 	torch.rotation = direction.angle()
 	var profile := absf(direction.x) > 0.5

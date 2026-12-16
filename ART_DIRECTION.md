@@ -27,4 +27,6 @@ Los dibujos se generan fuera del juego con formas, paletas y grano de semilla fi
 
 ## Cómo evaluar la siguiente pasada
 
+En cooperativo, el triángulo sobre el personaje local y el indicador de conexión comparten color. J1 usa ámbar y J2 azul claro. La ropa y el haz de J2 tienen un matiz frío provisional para distinguirlo a distancia.
+
 Comparar la misma posición con la linterna encendida y apagada. Revisar la lectura de la puerta, las sombras tras los sillones y la separación del abrigo sobre la madera. Al caminar alrededor de la mesa, los pies deben cambiar de profundidad sin que desaparezca el personaje entero.

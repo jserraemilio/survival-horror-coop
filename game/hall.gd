@@ -43,17 +43,20 @@ func _ready() -> void:
 	_light(Vector2(-100, -201), 144, 1.7)
 	_light(Vector2(174, -11), 94, 1.65)
 	_light(Vector2(176, -180), 163, 1.1, Color("94bbef"))
-	local_player = spawn_player(1, Vector2(-56, -6), true)
+	$Session.start(self)
 
 
-func spawn_player(peer_id: int, where: Vector2, local: bool) -> CharacterBody2D:
+func spawn_player(slot: int, where: Vector2, local: bool) -> CharacterBody2D:
 	var actor := PLAYER.instantiate()
-	actor.name = "Player_%d" % peer_id
+	actor.name = "Player_%d" % slot
 	actor.position = where
 	actor.is_local = local
 	actor.add_to_group("players")
-	actor.interaction_requested.connect(door.interact)
 	$Objects.add_child(actor)
+	if slot == 2:
+		actor.body.modulate = Color("9cd4ff")
+		actor.torch.color = Color("d3e6ff")
+		actor.face(Vector2(-100, -35))
 	return actor
 
 
