@@ -5,6 +5,7 @@ const PORT := 27841
 const LOOPBACK := "127.0.0.1"
 const START := Vector2(-56, -6)
 const SECOND := Vector2(56, -6)
+const SECOND_FACING := Vector2(-1, -0.35)
 
 var hall
 var local
@@ -23,6 +24,8 @@ var role := ""
 var display_status := ""
 var guest_aiming := false
 var sent_aiming := false
+var encounter := 0
+var restart_pending := false
 
 
 func start(room: Node2D) -> void:
@@ -103,7 +106,8 @@ func _status(message: String) -> void:
 func _add_guest(id: int) -> void:
 	guest_id = id
 	guest_motion = Vector2.ZERO
-	guest_aim = Vector2(-1, -0.35).normalized()
+	guest_aim = SECOND_FACING.normalized()
+	guest_aiming = false
 	var spawn := SECOND if local.position.distance_to(SECOND) > 24 else START
 	other = hall.spawn_player(2, spawn, false)
 	joined = true
@@ -138,6 +142,7 @@ func _fail(reason: String) -> void:
 	set_physics_process(false)
 	local.set_physics_process(false)
 	peer.close()
+	hall.get_node("Options").set_restart_available(false)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -152,22 +157,44 @@ func _notification(what: int) -> void:
 		if remote != null:
 			remote.peer_disconnect_now()
 
+func can_restart() -> bool:
+	return not retry and (peer == null or hosting)
+
+func request_restart() -> void:
+	if can_restart():
+		restart_pending = true
+
+func _reset_encounter() -> void:
+	hall.reset_encounter()
+	var client := peer != null and not hosting
+	local.reset_encounter(SECOND if client else START, SECOND_FACING if client else Vector2.RIGHT)
+	if is_instance_valid(other):
+		other.reset_encounter(START if client else SECOND, Vector2.RIGHT if client else SECOND_FACING)
+	guest_motion = Vector2.ZERO
+	guest_aim = SECOND_FACING.normalized()
+	input_age = 0.0
+	guest_aiming = false
+	sent_aiming = false
+	has_snapshot = false
+
 
 func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
-	var aiming := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and (DisplayServer.get_name() == "headless" or get_window().has_focus())
+	var accepts_combat: bool = not hall.get_node("Options").panel.visible
+	accepts_combat = accepts_combat and (DisplayServer.get_name() == "headless" or get_window().has_focus())
+	var aiming := accepts_combat and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	var shoot := aiming and Input.is_action_just_pressed("shoot")
-	var reload := Input.is_action_just_pressed("reload")
+	var reload := accepts_combat and Input.is_action_just_pressed("reload")
 	if peer == null or hosting:
 		local.apply_motion(motion * (local.get_node("Combat").aiming_speed if aiming else 1.0), aim, get_physics_process_delta_time())
 		_actions(local, light, use)
 		_combat_action(local, shoot, reload)
 	elif joined:
 		local.face(aim)
-		_move.rpc_id(1, motion, aim)
+		_move.rpc_id(1, motion, aim, encounter)
 		if light or use:
-			_request.rpc_id(1, light, use, hall.door.is_open)
+			_request.rpc_id(1, light, use, hall.door.is_open, encounter)
 		if shoot or reload or aiming != sent_aiming:
-			_combat_input.rpc_id(1, aiming, shoot, reload, aim)
+			_combat_input.rpc_id(1, aiming, shoot, reload, aim, encounter)
 			sent_aiming = aiming
 
 func _combat_action(actor: CharacterBody2D, shoot: bool, reload: bool) -> void:
@@ -176,25 +203,27 @@ func _combat_action(actor: CharacterBody2D, shoot: bool, reload: bool) -> void:
 		c.reload()
 	if shoot and c.fire():
 		hall.enemy.hear(actor.position)
-		hall.feedback(actor.position, "shot")
-		if hosting and joined:
-			_feedback.rpc_id(guest_id, actor.position, "shot")
+		broadcast_feedback(actor.position, "shot")
 		var origin: Vector2 = actor.global_position
 		var ray := PhysicsRayQueryParameters2D.create(origin, origin + actor.direction * c.range_pixels, 3, [actor.get_rid()])
 		var hit: Dictionary = hall.get_world_2d().direct_space_state.intersect_ray(ray)
 		if hit and hit.collider == hall.enemy:
 			hall.enemy.hurt(c.shot_damage)
-			hall.feedback(hall.enemy.position, "hit")
-			if hosting and joined:
-				_feedback.rpc_id(guest_id, hall.enemy.position, "hit")
+			broadcast_feedback(hall.enemy.position, "hit")
+
+func broadcast_feedback(at: Vector2, kind: String) -> void:
+	hall.feedback(at, kind)
+	if hosting and joined:
+		_feedback.rpc_id(guest_id, at, kind, encounter)
 
 @rpc("authority", "call_remote", "reliable")
-func _feedback(at: Vector2, kind: String) -> void:
-	hall.feedback(at, kind)
+func _feedback(at: Vector2, kind: String, round_id: int) -> void:
+	if round_id == encounter:
+		hall.feedback(at, kind)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _combat_input(aiming: bool, shoot: bool, reload: bool, aim := Vector2.ZERO) -> void:
-	if hosting and joined and multiplayer.get_remote_sender_id() == guest_id:
+func _combat_input(aiming: bool, shoot: bool, reload: bool, aim: Vector2, round_id: int) -> void:
+	if hosting and joined and multiplayer.get_remote_sender_id() == guest_id and round_id == encounter:
 		guest_aiming = aiming
 		if shoot and aim.is_finite() and not aim.is_zero_approx():
 			other.face(aim.limit_length())
@@ -210,8 +239,8 @@ func _actions(actor: CharacterBody2D, light: bool, use: bool) -> void:
 
 # Motion is replaceable. Discrete actions must arrive once and in order.
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _move(motion: Vector2, aim: Vector2) -> void:
-	if not hosting or multiplayer.get_remote_sender_id() != guest_id:
+func _move(motion: Vector2, aim: Vector2, round_id: int) -> void:
+	if not hosting or multiplayer.get_remote_sender_id() != guest_id or round_id != encounter:
 		return
 	if motion.is_finite() and aim.is_finite():
 		guest_motion = motion.limit_length()
@@ -220,12 +249,17 @@ func _move(motion: Vector2, aim: Vector2) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _request(light: bool, use: bool, was_open: bool) -> void:
-	if hosting and joined and multiplayer.get_remote_sender_id() == guest_id:
+func _request(light: bool, use: bool, was_open: bool, round_id: int) -> void:
+	if hosting and joined and multiplayer.get_remote_sender_id() == guest_id and round_id == encounter:
 		_actions(other, light, use and was_open == hall.door.is_open)
 
 
 func _physics_process(delta: float) -> void:
+	if restart_pending:
+		restart_pending = false
+		encounter += 1
+		_reset_encounter()
+		hall.get_node("Options").panel.hide()
 	if peer == null or hosting:
 		local.get_node("Combat").tick(delta)
 		var players: Array = [local]
@@ -245,17 +279,17 @@ func _physics_process(delta: float) -> void:
 			guest_motion = Vector2.ZERO
 		other.apply_motion(guest_motion * (other.get_node("Combat").aiming_speed if guest_aiming else 1.0), guest_aim, delta)
 		_state.rpc_id(guest_id, local.position, local.direction, local.torch.visible,
-				other.position, other.torch.visible, hall.door.is_open)
+				other.position, other.torch.visible, hall.door.is_open, encounter)
 		var a = local.get_node("Combat")
 		var b = other.get_node("Combat")
-		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, a.health, b.health, b.magazine, b.reserve, b.reload_left)
+		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, a.health, b.health, b.magazine, b.reserve, b.reload_left, encounter)
 	elif has_snapshot:
 		local.follow_snapshot(delta)
 		other.follow_snapshot(delta)
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _combat_state(enemy_pos: Vector2, enemy_hp: int, host_hp: int, guest_hp: int, ammo: int, reserve: int, reloading: float) -> void:
-	if joined and not hosting:
+func _combat_state(enemy_pos: Vector2, enemy_hp: int, host_hp: int, guest_hp: int, ammo: int, reserve: int, reloading: float, round_id: int) -> void:
+	if joined and not hosting and round_id == encounter:
 		hall.enemy.position = enemy_pos
 		if hall.enemy.health != enemy_hp:
 			hall.enemy.health = enemy_hp
@@ -270,9 +304,13 @@ func _combat_state(enemy_pos: Vector2, enemy_hp: int, host_hp: int, guest_hp: in
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _state(host_pos: Vector2, host_aim: Vector2, host_light: bool,
-		guest_pos: Vector2, guest_light: bool, opened: bool) -> void:
-	if hosting or not joined:
+		guest_pos: Vector2, guest_light: bool, opened: bool, round_id: int) -> void:
+	if hosting or not joined or round_id < encounter:
 		return
+	# Inputs and snapshots from the previous encounter can still be in flight.
+	if round_id > encounter:
+		encounter = round_id
+		_reset_encounter()
 	other.target = host_pos
 	local.target = guest_pos
 	if not has_snapshot:

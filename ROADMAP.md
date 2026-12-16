@@ -36,6 +36,8 @@ Quedan por evaluar la comodidad del apuntado, el sonido provisional y el comport
 
 ## Siguiente prueba propuesta
 
+El menú de opciones permite reiniciar el encuentro en solitario o desde la ventana del anfitrión en cooperativo. La acción restaura la escena y conserva la conexión y el audio local.
+
 Jugar en dos equipos en la misma red. Evaluar el retardo de J2 y la estabilidad al abrir y cruzar la puerta con los dos personajes. La prueba por Internet queda pendiente.
 
 ## Pendiente de evaluar

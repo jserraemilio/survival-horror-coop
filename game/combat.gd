@@ -15,9 +15,14 @@ var cooldown := 0.0
 var reload_left := 0.0
 
 func _ready() -> void:
+	reset()
+
+func reset() -> void:
 	health = max_health
 	magazine = magazine_size
 	reserve = reserve_start
+	cooldown = 0.0
+	reload_left = 0.0
 
 func tick(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)

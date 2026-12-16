@@ -28,10 +28,12 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 | Botón derecho del ratón | Mantener para apuntar y caminar más despacio. |
 | Botón izquierdo | Disparar mientras se apunta. |
 | R | Recargar con munición de reserva. |
-| Escape | Abrir o cerrar las opciones de sonido durante la partida. |
+| Escape | Abrir o cerrar las opciones durante la partida. |
 | Alt + F4 | Salir de la ventana del juego. |
 
 El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen comienza al 50 % cada vez que se inicia el juego. En cooperativo, cada ventana tiene sus propios controles de sonido y Escape no pausa la partida compartida.
+
+Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Los personajes vuelven al inicio con su vida, munición y linterna restauradas, la criatura reaparece y la puerta se cierra. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen y el silencio de cada ventana.
 
 Al situar el cursor sobre el cuerpo visible de la criatura, el disparo se dirige a su posición en el suelo. La puerta y los muebles siguen bloqueando la trayectoria.
 

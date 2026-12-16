@@ -1,9 +1,12 @@
 extends CanvasLayer
 
+signal restart_requested
+
 var panel: PanelContainer
 var slider: HSlider
 var label: Label
 var muted: CheckButton
+var restart: Button
 
 func _ready() -> void:
 	layer = 10
@@ -30,12 +33,21 @@ func _ready() -> void:
 	muted.button_pressed = AudioServer.is_bus_mute(0)
 	muted.toggled.connect(func(value): AudioServer.set_bus_mute(0, value))
 	box.add_child(muted)
+	restart = Button.new()
+	restart.name = "RestartEncounter"
+	restart.text = "Reiniciar encuentro"
+	restart.pressed.connect(func(): restart_requested.emit())
+	box.add_child(restart)
 	var close := Button.new()
 	close.text = "Volver"
 	close.pressed.connect(func(): panel.hide())
 	box.add_child(close)
 	_change_volume(slider.value)
 	panel.hide()
+
+func set_restart_available(available: bool) -> void:
+	restart.disabled = not available
+	restart.text = "Reiniciar encuentro" if available else "Reinicio a cargo del anfitrión"
 
 func _change_volume(value: float) -> void:
 	AudioServer.set_bus_volume_linear(0, value / 100.0)

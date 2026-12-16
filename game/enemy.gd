@@ -26,13 +26,24 @@ func hurt(amount: int) -> void:
 	queue_redraw()
 
 func _ready() -> void:
-	health = max_health
-	collision_layer = 2
-	collision_mask = 1
 	var shape := CollisionShape2D.new()
 	shape.shape = CircleShape2D.new()
 	shape.shape.radius = 9
 	add_child(shape)
+	reset_encounter(position)
+
+func reset_encounter(spawn: Vector2) -> void:
+	position = spawn
+	velocity = Vector2.ZERO
+	health = max_health
+	state = State.IDLE
+	destination = spawn
+	memory = 0.0
+	attack_timer = 0.0
+	target = null
+	collision_layer = 2
+	collision_mask = 1
+	reset_physics_interpolation()
 	queue_redraw()
 
 func hear(source: Vector2) -> void:

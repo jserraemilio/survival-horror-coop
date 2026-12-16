@@ -5,6 +5,7 @@ const HALO := preload("res://art/halo.png")
 const ENEMY := preload("res://game/enemy.tscn")
 const BACK_ROOM := preload("res://game/back_room.gd")
 const OPTIONS := preload("res://game/options.gd")
+const ENEMY_SPAWN := Vector2(45, -300)
 # Screen-space boundary at foot level, including the little landing beyond the door.
 const OUTLINE := [
 	Vector2(-408, 0), Vector2(-88, -160), Vector2(-32, -160),
@@ -26,6 +27,7 @@ func _ready() -> void:
 	options.name = "Options"
 	options.set_script(OPTIONS)
 	add_child(options)
+	options.restart_requested.connect($Session.request_restart)
 	var back := Node2D.new()
 	back.set_script(BACK_ROOM)
 	back.z_index = -4
@@ -67,11 +69,18 @@ func _ready() -> void:
 	_light(Vector2(174, -11), 94, 1.65)
 	_light(Vector2(176, -180), 163, 1.1, Color("94bbef"))
 	enemy = ENEMY.instantiate()
-	enemy.position = Vector2(45, -300)
+	enemy.position = ENEMY_SPAWN
 	$Objects.add_child(enemy)
 	enemy.damaged_player.connect(_on_player_damaged)
 	$Session.start(self)
+	options.set_restart_available($Session.can_restart())
 
+func reset_encounter() -> void:
+	door.set_open(false)
+	enemy.reset_encounter(ENEMY_SPAWN)
+	for effect in get_tree().get_nodes_in_group("combat_effects"):
+		if is_ancestor_of(effect):
+			effect.queue_free()
 
 func spawn_player(slot: int, where: Vector2, local: bool) -> CharacterBody2D:
 	var actor := PLAYER.instantiate()
@@ -99,9 +108,7 @@ func _process(delta: float) -> void:
 	door.get_node("Leaf").modulate.a = 0.42 if local_player.position.y < -160 else 1.0
 
 func _on_player_damaged(actor: CharacterBody2D) -> void:
-	feedback(actor.position, "damage")
-	if $Session.hosting and $Session.joined:
-		$Session._feedback.rpc_id($Session.guest_id, actor.position, "damage")
+	$Session.broadcast_feedback(actor.position, "damage")
 
 func feedback(at: Vector2, kind: String) -> void:
 	var flash := Polygon2D.new()
@@ -109,6 +116,7 @@ func feedback(at: Vector2, kind: String) -> void:
 	flash.polygon = PackedVector2Array([Vector2(-7, 0), Vector2(0, -11), Vector2(7, 0), Vector2(0, 7)])
 	flash.color = Color("ffe9ab") if kind == "shot" else Color("e04a35")
 	flash.z_index = 20
+	flash.add_to_group("combat_effects")
 	$Objects.add_child(flash)
 	get_tree().create_timer(0.13).timeout.connect(flash.queue_free)
 	if DisplayServer.get_name() == "headless":
@@ -126,6 +134,7 @@ func feedback(at: Vector2, kind: String) -> void:
 		samples[i] = int(65 * envelope * sin(TAU * frequency * i / 22050.0)) & 255
 	stream.data = samples
 	sound.stream = stream
+	sound.add_to_group("combat_effects")
 	add_child(sound)
 	sound.finished.connect(sound.queue_free)
 	sound.play()

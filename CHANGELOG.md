@@ -2,6 +2,13 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.4.2 · Repetir el encuentro · 2026-12-16 · Jugable
+
+El menú de opciones permite volver al inicio del encuentro. Se restauran la criatura, la puerta, la vida y la munición.
+
+- **Decisión** — El anfitrión reinicia para ambos jugadores con la conexión activa. Cada ventana conserva sus ajustes de sonido.
+- **Pruebas automáticas** — Verificado en solitario y con dos procesos ENet. Los disparos pendientes del encuentro anterior se descartan.
+
 ## 0.4.1 · Disparos desde cualquier ángulo · 2026-12-16 · Corregido
 
 El cursor reconoce el cuerpo visible de la criatura y dirige el disparo a su posición física, también desde los laterales.

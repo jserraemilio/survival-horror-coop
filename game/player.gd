@@ -19,6 +19,16 @@ func _ready() -> void:
 	$Camera.enabled = is_local
 	reset_physics_interpolation()
 
+func reset_encounter(spawn: Vector2, facing: Vector2) -> void:
+	position = spawn
+	target = spawn
+	velocity = Vector2.ZERO
+	torch.visible = true
+	$Combat.reset()
+	face(facing)
+	animate_walk(0.0)
+	reset_physics_interpolation()
+
 
 func _physics_process(_delta: float) -> void:
 	if not is_local:

@@ -61,5 +61,14 @@
     "auto": "Ocho direcciones, tres alturas, un fallo deliberado y dos disparos laterales por ENet.",
     "visual": "Revisadas las dos ventanas durante la prueba de red.",
     "pending": "Comprobar la sensación del apuntado en una partida real."
+  },
+  {
+    "version": "0.4.2",
+    "date": "2026-12-16",
+    "status": "Jugable",
+    "title": "Repetir el encuentro",
+    "text": "El menú de opciones permite volver al inicio del encuentro. Se restauran la criatura, la puerta, la vida y la munición.",
+    "decision": "El anfitrión reinicia para ambos jugadores con la conexión activa. Cada ventana conserva sus ajustes de sonido.",
+    "auto": "Verificado en solitario y con dos procesos ENet. Los disparos pendientes del encuentro anterior se descartan."
   }
 ]
