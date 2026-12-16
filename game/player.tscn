@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/player.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/survivor.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/beam.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/halo.png" id="4"]
+
+[sub_resource type="CircleShape2D" id="Feet"]
+radius = 9.0
+
+[node name="Player" type="CharacterBody2D"]
+motion_mode = 1
+script = ExtResource("1")
+
+[node name="Feet" type="CollisionShape2D" parent="."]
+shape = SubResource("Feet")
+
+[node name="Body" type="Sprite2D" parent="."]
+light_mask = 2
+texture = ExtResource("2")
+offset = Vector2(0, -36)
+hframes = 4
+vframes = 3
+
+[node name="Torch" type="PointLight2D" parent="."]
+range_item_cull_mask = 1
+position = Vector2(0, -41)
+color = Color(1, 0.89, 0.67, 1)
+energy = 1.65
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 1.5
+shadow_color = Color(0, 0, 0, 0.96)
+texture = ExtResource("3")
+texture_scale = 1.2
+
+[node name="Bounce" type="PointLight2D" parent="."]
+range_item_cull_mask = 3
+position = Vector2(0, -39)
+color = Color(1, 0.9, 0.74, 1)
+energy = 0.8
+texture = ExtResource("4")
+texture_scale = 0.54
+
+[node name="Camera" type="Camera2D" parent="."]
+enabled = false
+position = Vector2(0, -63)
+limit_left = -522
+limit_top = -346
+limit_right = 522
+limit_bottom = 268
+position_smoothing_enabled = true
+position_smoothing_speed = 7.0
