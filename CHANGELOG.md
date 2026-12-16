@@ -2,9 +2,9 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
-## 0.5.0-tools.1 · Inspección del juego con Godot MCP · 2026-12-16 · Herramientas
+## 0.5.0-tools.1 · Inspección del juego con Godot MCP · 2026-12-16 · Piloto retirado
 
-El piloto local de Godot MCP 0.1.2 permite observar cada jugador por separado sin abrir el editor.
+El piloto de Godot MCP 0.1.2 permitió observar a cada jugador por separado sin abrir el editor. Tras la evaluación, se retiraron su configuración y su copia local.
 
 - **Decisión** — El addon vive en una copia de pruebas. Los puertos del piloto son locales y las pruebas nativas siguen siendo la referencia.
 - **Pruebas automáticas** — Verificados Godot 4.8, entradas, depuración y sincronización ENet.

@@ -25,7 +25,7 @@ La calidad y la fiabilidad tienen prioridad. Antes de cada ejecución gráfica a
 - **PREVIEW** permite pruebas gráficas según necesidad sin pedir permiso en cada ejecución. Al final de un hito jugable significativo abre la versión nueva para que el usuario la pruebe.
 - En ambos modos cierra solo las instancias de prueba que hayas abierto. Usa cierres automáticos o identifica tus procesos. Nunca cierres ni reinicies los del usuario sin permiso.
 
-El [piloto local de Godot MCP](MCP_GODOT.md) es opcional. Úsalo para inspección, entradas y capturas que justifiquen iniciarlo, con el `run_id` explícito en cooperativo. Refresca la copia aislada cuando cambie el commit de juego que quieras probar. Aplica la autorización gráfica de HEADLESS también al MCP. La edición, las pruebas nativas y el DevLog conservan sus comandos habituales.
+El [piloto de Godot MCP](MCP_GODOT.md) se retiró. Usa las herramientas y pruebas nativas. Antes de instalar cualquier MCP de Godot, revisa su procedencia y pide confirmación del repositorio y la versión exacta.
 
 ## Al terminar un hito
 
