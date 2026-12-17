@@ -48,14 +48,16 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 - [x] Inventario, recursos del suelo, consumo y cerradura autoritativos para ENet. Recuperación del puesto J2 y reinicio del encuentro.
 - [x] Pruebas de geometría, interfaz, conservación de recursos y sincronización entre procesos.
 
-## Piloto artístico · 0.7.0-art.3
+## Implementado · 0.7.0
 
 - [x] Superviviente original prerenderizado desde un modelo editable, con escala y pivote uniformes.
 - [x] Reposo, marcha y apuntado en ocho direcciones. La locomoción apuntando reutiliza el ciclo de piernas.
 - [x] Generación por lotes de atlas y metadatos, validación de celdas y recurso de animación para Godot.
 - [x] Postura estática recogida con rodillas alineadas, silueta limpia en los muslos y agarre de la pistola alineado con la mano.
-- [ ] Aprobar escala, estética y sensación al caminar y apuntar en el vestíbulo.
-- [ ] Tras esa revisión, producir las poses de disparo, recarga, daño y muerte. Aplicar el proceso al enemigo en una iteración posterior.
+- [x] Escala, estética y postura del superviviente aprobadas como base.
+- [x] Disparo con retroceso de brazos, recarga, reacción al daño, caída y gesto de puerta o recogida.
+- [x] Pistola baja y manos libres según equipamiento. La recarga sigue el tiempo del anfitrión y la confirmación del disparo del invitado conserva una sola pose.
+- [ ] Evaluar el conjunto completo en una partida prolongada. El enemigo y el segundo superviviente quedan para otra iteración.
 
 ## Siguiente prueba propuesta
 

@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://art/beam.png" id="3"]
 [ext_resource type="Texture2D" path="res://art/halo.png" id="4"]
 [ext_resource type="Script" path="res://game/combat.gd" id="5"]
+[ext_resource type="Script" path="res://game/survivor_animation.gd" id="6"]
 
 [sub_resource type="CircleShape2D" id="Feet"]
 radius = 9.0
@@ -22,8 +23,9 @@ script = ExtResource("5")
 [node name="Body" type="AnimatedSprite2D" parent="."]
 light_mask = 2
 sprite_frames = ExtResource("2")
-animation = &"idle_e"
+animation = &"armed_idle_e"
 offset = Vector2(0, -28)
+script = ExtResource("6")
 
 [node name="Torch" type="PointLight2D" parent="."]
 range_item_cull_mask = 1

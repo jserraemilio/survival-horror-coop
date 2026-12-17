@@ -17,7 +17,7 @@ $godot = "$env:LOCALAPPDATA\Programs\Godot\4.8-stable\Godot_v4.8-stable_win64_co
 & $godot --path .
 ```
 
-La importación se necesita en la primera ejecución de una copia nueva o tras regenerar gráficos. También se puede abrir `project.godot` con el editor y pulsar **F5**. Para abrir el editor desde la misma terminal usa `& $godot --editor --path .`. En otros equipos ajusta la ruta al ejecutable.
+La importación se necesita en la primera ejecución de una copia nueva o tras regenerar gráficos. El lanzador importa los atlas si falta su caché inicial. También se puede abrir `project.godot` con el editor y pulsar **F5**. Para abrir el editor desde la misma terminal usa `& $godot --editor --path .`. En otros equipos ajusta la ruta al ejecutable.
 
 | Control | Acción |
 | --- | --- |
@@ -39,6 +39,8 @@ El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen com
 Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. La puerta vuelve a estar cerrada con llave. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen y el silencio de cada ventana.
 
 La linterna y la pose siguen al cursor. Si el cursor está sobre la criatura, el disparo comprueba su posición en el suelo. La puerta y los muebles siguen bloqueando la trayectoria. El retroceso se ve en el personaje y el impacto confirmado tiene su propio destello y sonido. El invitado recibe el efecto del disparo de inmediato cuando su último estado indica que puede disparar. El anfitrión confirma la munición y el daño.
+
+Con la pistola equipada, el superviviente la lleva baja al caminar. Mantén el botón derecho para levantarla. Durante la recarga puedes seguir moviéndote. Al sufrir daño, la reacción se superpone brevemente a otras poses. Si caes, puedes repetir la prueba desde el menú de opciones del anfitrión.
 
 La criatura puede rodear muebles y pasar por la puerta abierta. Cuando levanta los brazos y aparece un arco ámbar, puedes salir de la trayectoria caminando. Mientras se recupera, puedes ganar distancia o recargar. El HUD y los sonidos distinguen la recarga, el cargador vacío y la falta de reserva. Al llegar a cero de vida el personaje queda inmóvil.
 

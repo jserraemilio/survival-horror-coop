@@ -5,24 +5,16 @@ signal controls(movement: Vector2, aim: Vector2, light: bool, use: bool)
 const SPEED := 114.0
 const ACCELERATION := 950.0
 const AIM_ORIGIN := Vector2(0, -41)
-const HEADINGS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
-const SECTOR := TAU / 8.0
-const TURN_MARGIN := 0.045
-const WALK_CYCLE := 66.0
-const AIM_WALK_CYCLE := 53.0
-@export_range(0.0, 10.0, 0.5) var recoil_pixels := 4.0
-@export_range(0.05, 0.35, 0.01) var recoil_time := 0.13
 
 var is_local := false
 var direction := Vector2.RIGHT
-var stride := 0.0
-var heading := -1
 var visual_aiming := false
+var replica_armed: Variant = null
+var replica_reload := -1.0
+var replicated_combat := false
 var target := Vector2.ZERO
-var recoil_left := 0.0
-var recoil_direction := Vector2.ZERO
 
-@onready var body: AnimatedSprite2D = $Body
+@onready var body: SurvivorAnimation = $Body
 @onready var torch: PointLight2D = $Torch
 
 
@@ -38,12 +30,12 @@ func reset_encounter(spawn: Vector2, facing: Vector2) -> void:
 	torch.visible = true
 	$Combat.reset()
 	face(facing)
-	heading = -1
-	stride = 0.0
 	visual_aiming = false
+	replica_armed = null
+	replica_reload = -1.0
+	replicated_combat = false
+	body.reset_pose()
 	update_pose(Vector2.ZERO)
-	recoil_left = 0.0
-	body.position = Vector2.ZERO
 	reset_physics_interpolation()
 
 
@@ -66,15 +58,8 @@ func aim_from_cursor(cursor: Vector2) -> Vector2:
 		return creature.global_position - global_position
 	return cursor + Vector2(0, 30) - global_position
 
-func play_recoil(visual_aim: Vector2) -> void:
-	recoil_direction = -visual_aim
-	recoil_left = recoil_time
-	body.position = recoil_direction * recoil_pixels
-
-func _process(delta: float) -> void:
-	if recoil_left > 0.0:
-		recoil_left = maxf(0.0, recoil_left - delta)
-		body.position = recoil_direction * recoil_pixels * pow(recoil_left / recoil_time, 2.0)
+func play_action(action: SurvivorAnimation.Action, facing: Vector2, armed: bool) -> void:
+	body.start_action(action, direction if facing.is_zero_approx() else facing, armed)
 
 
 # Only the host (or a solo game) runs collision physics.
@@ -96,28 +81,9 @@ func follow_snapshot(delta: float) -> void:
 
 
 func update_pose(travel: Vector2) -> void:
-	var distance := travel.length()
-	var moving := distance > 0.05
-	var aiming: bool = visual_aiming and $Combat.health > 0
-	var facing := travel if moving and not aiming else direction
-	var angle := facing.angle()
-	if heading < 0 or absf(wrapf(angle - heading * SECTOR, -PI, PI)) > SECTOR / 2.0 + TURN_MARGIN:
-		heading = posmod(roundi(angle / SECTOR), HEADINGS.size())
-	var stance := "aim" if aiming else "idle"
-	if moving:
-		stance = "aim_walk" if aiming else "walk"
-	var animation := StringName("%s_%s" % [stance, HEADINGS[heading]])
-	if moving:
-		if animation != body.animation:
-			body.animation = animation
-		body.pause()
-		var cycle := AIM_WALK_CYCLE if aiming else WALK_CYCLE
-		stride = fposmod(stride + distance / cycle, 1.0)
-		body.frame = int(stride * body.sprite_frames.get_frame_count(animation))
-	else:
-		stride = 0.0
-		if animation != body.animation or not body.is_playing():
-			body.play(animation)
+	var armed: bool = $Combat.inventory.equipped != 0 if replica_armed == null else replica_armed
+	var reload: float = replica_reload if replicated_combat else $Combat.reload_progress()
+	body.update_pose(travel, direction, armed, visual_aiming and armed, reload, $Combat.health > 0)
 
 
 func face(aim: Vector2) -> void:

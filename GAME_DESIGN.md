@@ -10,7 +10,9 @@ La referencia de ritmo es Resident Evil. Queremos que cada desplazamiento tenga 
 
 Una o dos personas pueden recorrer el vestíbulo, dirigir su haz independientemente del movimiento, apagar la linterna, rodear los muebles y cruzar una puerta compartida. Cada una tiene su propia cámara. La acción contextual depende de la distancia y comprueba que ningún jugador ocupe el umbral antes de cerrar. El rellano permite volver a entrar. No hay condición de victoria ni derrota.
 
-El primer encuentro añade una pistola, munición limitada y una criatura lenta con visión, oído y ataque cercano. El jugador apunta manteniendo el botón derecho y se desplaza más despacio. La criatura recuerda durante unos segundos dónde vio u oyó a un jugador. Al agotar la vida el superviviente queda inmóvil. La recuperación y las condiciones de derrota siguen pendientes.
+El primer encuentro añade una pistola, munición limitada y una criatura lenta con visión, oído y ataque cercano. El jugador apunta manteniendo el botón derecho y se desplaza más despacio. La criatura recuerda durante unos segundos dónde vio u oyó a un jugador. Al agotar la vida el superviviente cae y queda inmóvil. La recuperación y las condiciones de derrota siguen pendientes.
+
+El disparo fija brevemente la orientación de la pose. La recarga visual sigue el tiempo restante del anfitrión, tanto quieto como al caminar. Una reacción de daño puede cubrirla brevemente y la animación retoma la fase real si la recarga sigue activa. El daño interrumpe el gesto que se está viendo. Un disparo aceptado tras el golpe toma el control de la pose para mostrar el destello con el arma levantada. Abrir la puerta y recoger un objeto muestran un gesto al confirmarse la acción.
 
 La criatura anuncia el golpe, se compromete con una dirección y queda expuesta durante la recuperación. El jugador puede apartarse con el movimiento habitual. Los impactos frenan brevemente su marcha. La intención es que la distancia ganada sirva para recargar, cambiar de posición o dejar espacio al compañero.
 

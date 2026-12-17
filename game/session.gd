@@ -285,8 +285,8 @@ func _combat_action(actor: CharacterBody2D, shoot: bool, reload: bool, shot_aim 
 	return "shot"
 
 func _present_shot(actor: CharacterBody2D, at: Vector2, visual_aim: Vector2) -> void:
-	actor.play_recoil(visual_aim)
-	hall.feedback(at + actor.AIM_ORIGIN + visual_aim * 12.0, "shot", visual_aim)
+	actor.play_action(SurvivorAnimation.Action.SHOOT, visual_aim, true)
+	hall.feedback(at + actor.body.muzzle(visual_aim), "shot", visual_aim)
 
 @rpc("authority", "call_remote", "reliable")
 func _host_shot(at: Vector2, visual_aim: Vector2, round_id: int) -> void:
@@ -294,12 +294,12 @@ func _host_shot(at: Vector2, visual_aim: Vector2, round_id: int) -> void:
 		_present_shot(other, at, visual_aim)
 
 @rpc("authority", "call_remote", "reliable")
-func _guest_shot_result(id: int, result: String, round_id: int) -> void:
+func _guest_shot_result(id: int, result: String, visual_aim: Vector2, round_id: int) -> void:
 	if not joined or round_id != encounter:
 		return
 	var was_predicted := predicted_shots.erase(id)
 	if result == "shot" and not was_predicted:
-		_present_shot(local, local.global_position, local.direction)
+		_present_shot(local, local.global_position, visual_aim)
 	elif result == "dry":
 		hall.feedback(local.position, "dry")
 
@@ -324,7 +324,7 @@ func _combat_input(aiming: bool, shoot: bool, reload: bool, aim: Vector2, round_
 		last_guest_shot = shot_id
 	var result := _combat_action(other, shoot and aiming and aim.is_finite() and not aim.is_zero_approx(), reload, aim)
 	if shoot:
-		_guest_shot_result.rpc_id(guest_id, shot_id, result, encounter)
+		_guest_shot_result.rpc_id(guest_id, shot_id, result, other.direction, encounter)
 
 
 func _actions(actor: CharacterBody2D, light: bool, use: bool, pickup_id := 0) -> void:
@@ -335,10 +335,39 @@ func _actions(actor: CharacterBody2D, light: bool, use: bool, pickup_id := 0) ->
 	if use:
 		var message: String
 		if pickup_id != 0:
-			message = hall.scene_items.collect(actor, pickup_id)
+			var row: Dictionary = hall.scene_items.rows.get(pickup_id, {})
+			var pickup: Dictionary = hall.scene_items.collect(actor, pickup_id)
+			message = pickup.message
+			if pickup.taken > 0:
+				_present_actor_action(actor, SurvivorAnimation.Action.PICKUP, row.at - actor.position)
 		else:
+			var was_open: bool = hall.door.is_open
 			message = hall.door.interact(actor)
+			if was_open != hall.door.is_open:
+				_present_actor_action(actor, SurvivorAnimation.Action.INTERACT, hall.door.position - actor.position)
 		_send_notice(actor, message)
+
+func actor_damaged(actor: CharacterBody2D) -> void:
+	var kind := SurvivorAnimation.Action.HURT
+	if actor.get_node("Combat").health <= 0:
+		kind = SurvivorAnimation.Action.DEATH
+	_present_actor_action(actor, kind, actor.direction)
+	broadcast_feedback(actor.position, "damage")
+
+func _present_actor_action(actor: CharacterBody2D, kind: SurvivorAnimation.Action, facing: Vector2) -> void:
+	var armed: bool = actor.get_node("Combat").inventory.equipped != 0
+	actor.play_action(kind, facing, armed)
+	if hosting and joined:
+		_actor_action.rpc_id(guest_id, actor == local, kind, facing, armed, encounter)
+
+@rpc("authority", "call_remote", "reliable")
+func _actor_action(host_actor: bool, kind: SurvivorAnimation.Action, facing: Vector2,
+		armed: bool, round_id: int) -> void:
+	if not joined or round_id < encounter:
+		return
+	_accept_encounter(round_id)
+	var actor: CharacterBody2D = other if host_actor else local
+	actor.play_action(kind, facing, armed)
 
 func _send_notice(actor: CharacterBody2D, message: String) -> void:
 	if message.is_empty():
@@ -493,7 +522,8 @@ func _physics_process(delta: float) -> void:
 		_state.rpc_id(guest_id, local.position, local.direction, local.torch.visible,
 				other.position, other.torch.visible, hall.door.is_open, local.visual_aiming, encounter)
 		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, hall.enemy.state,
-				hall.enemy.facing, a.health, a.inventory.equipped != 0, b.health, b.reload_left, b.cooldown, encounter)
+				hall.enemy.facing, a.health, a.inventory.equipped != 0, a.reload_progress(),
+				b.health, b.reload_left, b.reload_progress(), b.cooldown, encounter)
 	elif has_snapshot:
 		local.follow_snapshot(delta)
 		other.follow_snapshot(delta)
@@ -508,12 +538,17 @@ func _tick_combat(actor: CharacterBody2D, delta: float) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _combat_state(enemy_pos: Vector2, enemy_hp: int, pose: int, facing: Vector2,
-		host_hp: int, host_armed: bool, guest_hp: int, reloading: float,
-		cooldown: float, round_id: int) -> void:
+		host_hp: int, host_armed: bool, host_reload: float, guest_hp: int, reloading: float,
+		guest_reload: float, cooldown: float, round_id: int) -> void:
 	if joined and not hosting and round_id == encounter:
 		hall.enemy.accept_snapshot(enemy_pos, enemy_hp, pose, facing)
 		other.get_node("Combat").health = host_hp
 		partner_armed = host_armed
+		other.replica_armed = host_armed
+		other.replica_reload = host_reload
+		other.replicated_combat = true
+		local.replica_reload = guest_reload
+		local.replicated_combat = true
 		var c = local.get_node("Combat")
 		c.health = guest_hp
 		c.reload_left = reloading

@@ -45,7 +45,8 @@ func run() -> void:
 	var aim: Vector2 = player.aim_from_cursor(enemy.global_position + enemy.BODY_HEIGHT).normalized()
 	session._combat_action(player, true, false, aim)
 	check(c.magazine == 5 and enemy.health == 65, "Disparo confirmado con trayectoria separada")
-	check(player.direction == Vector2.RIGHT and player.recoil_left > 0.0, "El retroceso visual conserva la orientación del jugador")
+	check(player.direction == Vector2.RIGHT and player.body.action == SurvivorAnimation.Action.SHOOT,
+		"El retroceso animado conserva la orientación del jugador")
 	player.face(Vector2.UP)
 	var flashes := 0
 	for node in hall.combat_feedback.get_children():

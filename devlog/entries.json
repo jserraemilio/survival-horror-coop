@@ -146,5 +146,18 @@
     "visual": "Revisadas las siluetas de espalda y en tres cuartos dentro del vestíbulo.",
     "image": "postura-07.png",
     "alt": "El superviviente de espaldas en el vestíbulo con las piernas alineadas bajo las caderas."
+  },
+  {
+    "version": "0.7.0",
+    "date": "2026-12-17",
+    "status": "Jugable",
+    "title": "El superviviente completa sus animaciones",
+    "text": "El superviviente dispara, recarga, reacciona al daño, cae y usa la mano libre al interactuar. La pistola se ve al llevarla equipada.",
+    "decision": "La recarga sigue el reloj del anfitrión y el disparo anticipado del invitado conserva una sola pose al confirmarse.",
+    "auto": "Verificados 1.024 fotogramas, prioridades y regresiones de combate e inventario en ENet.",
+    "visual": "Revisadas las poses en el vestíbulo y la recarga y caída en dos ventanas.",
+    "pending": "Valorar las transiciones en una partida cooperativa prolongada.",
+    "image": "recarga-07.png",
+    "alt": "El superviviente recarga de perfil junto a la mesa del vestíbulo."
   }
 ]

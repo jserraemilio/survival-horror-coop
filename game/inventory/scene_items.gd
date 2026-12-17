@@ -82,20 +82,20 @@ func prompt(id: int) -> String:
 	var quantity := " ×%d" % row.count if row.count > 1 else ""
 	return "[E]   Recoger %s%s" % [definition.title.to_lower(), quantity]
 
-func collect(actor: CharacterBody2D, id: int) -> String:
+func collect(actor: CharacterBody2D, id: int) -> Dictionary:
 	var row: Dictionary = rows.get(id, {})
 	if row.is_empty() or not accessible(actor, row):
-		return "El objeto ya no está al alcance."
+		return {"taken": 0, "message": "El objeto ya no está al alcance."}
 	var taken: int = actor.get_node("Combat").inventory.add(row.kind, row.count, row.state)
 	if taken == 0:
-		return "No hay espacio en el inventario."
+		return {"taken": 0, "message": "No hay espacio en el inventario."}
 	row.count -= taken
 	revision += 1
 	if row.count > 0:
-		return "Recogido: %d. Quedan %d en el suelo." % [taken, row.count]
+		return {"taken": taken, "message": "Recogido: %d. Quedan %d en el suelo." % [taken, row.count]}
 	_remove_marker(id)
 	rows.erase(id)
-	return "Recogido: %s." % CATALOG.get_item(row.kind).title
+	return {"taken": taken, "message": "Recogido: %s." % CATALOG.get_item(row.kind).title}
 
 func drop_position(actor: CharacterBody2D) -> Vector2:
 	var circle := CircleShape2D.new()

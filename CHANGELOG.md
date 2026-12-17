@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.7.0 · El superviviente completa sus animaciones · 2026-12-17 · Jugable
+
+El superviviente dispara, recarga, reacciona al daño, cae y usa la mano libre al interactuar. La pistola se ve al llevarla equipada.
+
+- **Decisión** — La recarga sigue el reloj del anfitrión y el disparo anticipado del invitado conserva una sola pose al confirmarse.
+- **Pruebas automáticas** — Verificados 1.024 fotogramas, prioridades y regresiones de combate e inventario en ENet.
+- **Revisión visual** — Revisadas las poses en el vestíbulo y la recarga y caída en dos ventanas.
+- **Pendiente** — Valorar las transiciones en una partida cooperativa prolongada.
+
+[Captura del juego](devlog/recarga-07.png)
+
 ## 0.7.0-art.3 · Una postura natural en reposo · 2026-12-17 · Piloto pulido
 
 Las rodillas del superviviente siguen la línea entre caderas y tobillos al estar quieto, incluso al apuntar.

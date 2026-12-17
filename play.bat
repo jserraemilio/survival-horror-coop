@@ -6,7 +6,7 @@ if not exist "%godot%.exe" (
   echo No se encuentra "%godot%.exe"
   exit /b 1
 )
-if not exist ".godot\imported" (
+if not exist ".godot\imported\survivor_fall.png-*.ctex" (
   "%godot%_console.exe" --path . --headless --import
   if errorlevel 1 exit /b 1
 )

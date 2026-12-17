@@ -5,6 +5,8 @@ var failed := false
 var args := OS.get_cmdline_user_args()
 var shots := 0
 var impacts := 0
+var local_fire_poses := 0
+var remote_fire_poses := 0
 
 func _initialize() -> void:
 	create_timer(20).timeout.connect(func(): push_error("Tiempo agotado"); quit(1))
@@ -31,6 +33,9 @@ func run() -> void:
 			impacts += 1)
 	session = room.get_node("Session")
 	room.local_player.set_physics_process(false)
+	room.local_player.body.action_started.connect(func(action):
+		if action == SurvivorAnimation.Action.SHOOT:
+			local_fire_poses += 1)
 	if session.hosting:
 		room.enemy.position = Vector2(0, -300)
 		room.enemy.speed = 0
@@ -49,19 +54,39 @@ func run() -> void:
 		session.guest_aim = Vector2.LEFT
 		room.local_player.visual_aiming = true
 		room.local_player.update_pose(Vector2.ZERO)
-		await pause_frames(30)
+		await pause_frames(40)
 		session._combat_action(room.local_player, true, false)
 		await pause_frames(60)
 		check(room.enemy.health == 30, "Ambos jugadores dañan al mismo enemigo")
 		check(session.other.body.animation == &"aim_w", "El anfitrión ve la pose de apuntado del invitado")
-		check(shots == 2 and impacts == 2, "Un destello y un impacto por cada disparo aceptado")
+		check(shots == 2 and impacts == 2 and local_fire_poses == 1, "Un efecto y una pose por disparo aceptado")
+		session._combat_action(room.local_player, false, true)
+		room.local_player.update_pose(Vector2.ZERO)
+		var other_combat = session.other.get_node("Combat")
+		while other_combat.reload_left <= 0.0:
+			await physics_frame
+			room.local_player.update_pose(Vector2.ZERO)
+		check(str(room.local_player.body.animation).begins_with("reload_"),
+			"El anfitrión mantiene su recarga mientras llega la del invitado")
 		if "--capture" in args:
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("res://.godot/combat-host.png")
-		await pause_frames(20)
+			root.get_texture().get_image().save_png("res://.godot/survivor-net-host-07.png")
+		while other_combat.reload_left > 0.0:
+			await physics_frame
+			room.local_player.update_pose(Vector2.ZERO)
+		await pause_frames(12)
+		room.local_player.update_pose(Vector2.ZERO)
+		check(other_combat.magazine == other_combat.magazine_size, "La recarga del invitado termina en el anfitrión")
+		other_combat.health = 75
+		session.actor_damaged(session.other)
+		await pause_frames(28)
+		other_combat.health = 0
+		session.actor_damaged(session.other)
+		await pause_frames(79)
+		check(session.other.body.action == SurvivorAnimation.Action.DEATH and session.other.body.frame == 9,
+			"La muerte del invitado mantiene el último fotograma en el anfitrión")
 		room.enemy.hurt(room.enemy.max_health)
 		room.door.set_open(true)
-		session.other.get_node("Combat").health = 25
 		var options = room.get_node("Options")
 		options.panel.show()
 		var restart: Button = options.panel.find_child("RestartEncounter", true, false)
@@ -82,6 +107,9 @@ func run() -> void:
 	else:
 		while not session.has_snapshot:
 			await physics_frame
+		session.other.body.action_started.connect(func(action):
+			if action == SurvivorAnimation.Action.SHOOT:
+				remote_fire_poses += 1)
 		await pause_frames(30)
 		check(str(session.other.body.animation).begins_with("aim_"), "El invitado ve la pose de apuntado del anfitrión")
 		var aim: Vector2 = room.local_player.aim_from_cursor(room.enemy.global_position + Vector2(0, -42)).normalized()
@@ -92,17 +120,46 @@ func run() -> void:
 		room.local_player.visual_aiming = true
 		room.local_player.update_pose(Vector2.ZERO)
 		session._send_guest_combat(true, true, false, aim)
-		check(shots == before + 1 and combat.magazine == 6, "Destello inmediato, munición pendiente del anfitrión")
+		check(shots == before + 1 and combat.magazine == 6 and local_fire_poses == 1,
+			"Destello y pose inmediatos, munición pendiente del anfitrión")
 		await pause_frames(60)
 		check(room.enemy.health == 30, "Daño replicado al invitado")
 		check(room.local_player.get_node("Combat").magazine == 5, "Munición replicada al invitado")
-		check(shots == 2 and impacts == 2 and session.predicted_shots.is_empty(), "La confirmación no repite el disparo local")
+		check(shots == 2 and impacts == 2 and session.predicted_shots.is_empty()
+			and local_fire_poses == 1 and remote_fire_poses == 1, "La confirmación no repite el disparo ni su pose")
 		session._combat_input.rpc_id(1, true, true, false, aim, session.encounter, 1)
 		await pause_frames(8)
-		check(combat.magazine == 5 and room.enemy.health == 30 and shots == 2, "Un disparo repetido no consume munición ni hace daño")
+		check(combat.magazine == 5 and room.enemy.health == 30 and shots == 2 and local_fire_poses == 1,
+			"Un disparo repetido no consume munición, ni causa daño o reinicia la pose")
+		session._send_guest_combat(false, false, true, Vector2.ZERO)
+		while combat.reload_left <= 0.0:
+			await physics_frame
+		await pause_frames(4)
+		check(str(room.local_player.body.animation).begins_with("reload_")
+			and str(session.other.body.animation).begins_with("reload_"),
+			"El invitado ve la recarga local y la del anfitrión")
+		if "--capture" in args:
+			await pause_frames(48)
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://.godot/survivor-net-reload-07.png")
+		while combat.reload_left > 0.0:
+			await physics_frame
+		await pause_frames(3)
+		check(combat.magazine == combat.magazine_size and not str(room.local_player.body.animation).begins_with("reload_"),
+			"La pose termina con la recarga confirmada")
+		while combat.health == 100:
+			await physics_frame
+		await pause_frames(3)
+		check(combat.health == 75 and room.local_player.body.action == SurvivorAnimation.Action.HURT,
+			"El invitado ve la reacción al daño confirmada")
+		while combat.health > 0:
+			await physics_frame
+		await pause_frames(68)
+		check(room.local_player.body.action == SurvivorAnimation.Action.DEATH and room.local_player.body.frame == 9,
+			"La caída replicada termina en la pose de cadáver")
 		if "--capture" in args:
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("res://.godot/combat-guest.png")
+			root.get_texture().get_image().save_png("res://.godot/survivor-net-death-07.png")
 		var restart: Button = room.get_node("Options").panel.find_child("RestartEncounter", true, false)
 		check(restart.disabled, "El invitado ve que el reinicio corresponde al anfitrión")
 		while session.encounter == 0:
@@ -110,7 +167,9 @@ func run() -> void:
 		await pause_frames(5)
 		check(session.joined and room.local_player.position == Vector2(56, -6), "El invitado regresa al inicio sin reconectar")
 		check(room.enemy.health == room.enemy.max_health and not room.door.is_open, "Criatura y puerta restauradas en el invitado")
-		check(combat.health == combat.max_health and combat.magazine == combat.magazine_size, "Vida y munición restauradas en el invitado")
+		check(combat.health == combat.max_health and combat.magazine == combat.magazine_size
+			and room.local_player.body.action == SurvivorAnimation.Action.NONE,
+			"Vida, munición y pose restauradas en el invitado")
 		session._combat_input.rpc_id(1, true, true, false, aim, 0, 2)
 		await pause_frames(10)
 		check(combat.magazine == combat.magazine_size, "Se descarta un disparo enviado antes del reinicio")

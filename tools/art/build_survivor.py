@@ -1,7 +1,7 @@
 """Build the editable survivor from the pinned MPFB and Quaternius source files."""
 
 import argparse
-from math import atan2, cos, pi, sqrt
+from math import atan2, cos, pi, sin, sqrt
 from pathlib import Path
 import sys
 
@@ -12,12 +12,8 @@ from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
 
-CLIPS = {
-    "idle": ("Idle_Loop", 4),
-    "walk": ("Walk_Loop", 8),
-    "aim": ("Pistol_Aim_Neutral", 4),
-    "aim_walk": ("Walk_Loop", 8),
-}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from survivor_clips import CLIPS
 UPPER = ("spine", "neck", "head", "clavicle", "upperarm", "lowerarm",
          "hand", "index", "middle", "pinky", "ring", "thumb")
 
@@ -269,10 +265,11 @@ def set_static_stance(rig, width, stagger, extension):
 
 def bake(rig, source, shoes):
     scene = bpy.context.scene
-    action_by_name = {original: bpy.data.actions[original] for original, _ in CLIPS.values()}
+    action_by_name = {clip.source: bpy.data.actions[clip.source] for clip in CLIPS.values()}
     mapping = make_retarget_map(source, rig)
     actions = {}
-    for clip, (original, count) in CLIPS.items():
+    body_parts = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    for clip, (original, count, _, loop) in CLIPS.items():
         pose = bpy.data.actions.new("Survivor_" + clip)
         pose.use_fake_user = True
         actions[clip] = pose
@@ -280,10 +277,27 @@ def bake(rig, source, shoes):
         rig.location = (0, 0, 0)
         rig.animation_data_create().action = pose
         for frame in range(count):
+            proportion = frame / (count if loop else count - 1)
             if clip == "aim_walk":
-                select_action(source, action_by_name["Pistol_Aim_Neutral"], .68)
+                upper_source = "Pistol_Aim_Neutral"
+                upper_progress = .68
+            elif clip in ("shoot_walk", "reload_walk"):
+                upper_source = original
+                upper_progress = proportion
+            else:
+                upper_source = ""
+            if upper_source:
+                select_action(source, action_by_name[upper_source], upper_progress)
                 upper_pose = {bone.name: bone.matrix.to_quaternion() for bone in source.pose.bones}
-            select_action(source, action_by_name[original], .68 if clip == "aim" else frame / count)
+                proportion *= {"aim_walk": 1.0, "shoot_walk": .55, "reload_walk": 2.8}[clip]
+                select_action(source, action_by_name["Walk_Loop"], proportion % 1.0)
+            else:
+                if clip == "aim":
+                    proportion = .68
+                elif clip == "death":
+                    # Use more samples during impact and fewer once the body has settled.
+                    proportion = (0, .10, .18, .27, .38, .48, .55, .63, .73, 1)[frame]
+                select_action(source, action_by_name[original], proportion)
             for target in rig.pose.bones:
                 target.rotation_mode = "QUATERNION"
                 target.matrix_basis = Matrix.Identity(4)
@@ -292,16 +306,32 @@ def bake(rig, source, shoes):
             for target, name, correction in mapping:
                 donor = source.pose.bones[name]
                 orientation = donor.matrix.to_quaternion()
-                if clip == "aim_walk" and target.name.startswith(UPPER):
+                if upper_source and target.name.startswith(UPPER):
                     orientation = upper_pose[name]
                 pose_orientation(target, orientation @ correction)
-            if clip == "idle":
+            if clip in ("idle", "hurt", "interact"):
                 set_static_stance(rig, .60, .34, .995)
-            elif clip == "aim":
+            elif clip in ("aim", "shoot", "reload"):
                 set_static_stance(rig, .72, .65, .986)
+            elif clip == "pickup":
+                # Quaternius reaches for a table. Add a short lean for objects nearer the floor.
+                lean = sin(pi * proportion) ** 2
+                spine = rig.pose.bones["spine_01"]
+                pose_orientation(spine, Quaternion((1, 0, 0), .33 * lean) @ spine.matrix.to_quaternion())
+                set_static_stance(rig, .62, .43, .995 - .016 * lean)
+            elif clip == "death":
+                pelvis = source.pose.bones["pelvis"]
+                shift = pelvis.head - pelvis.bone.head_local
+                rig.location.x = shift.x
+                rig.location.y = shift.y * .90
+                bpy.context.view_layer.update()
             depsgraph = bpy.context.evaluated_depsgraph_get()
-            mesh = shoes.evaluated_get(depsgraph)
-            floor = min((mesh.matrix_world @ v.co).z for v in mesh.data.vertices)
+            parts = body_parts if clip == "death" else (shoes,)
+            floor = float("inf")
+            for part in parts:
+                mesh = part.evaluated_get(depsgraph)
+                if len(mesh.data.vertices):
+                    floor = min(floor, min((mesh.matrix_world @ v.co).z for v in mesh.data.vertices))
             rig.location.z = -floor
             if clip == "aim":
                 rig.location.z += .004 * (1.0 - cos(2 * pi * frame / count))
@@ -332,9 +362,21 @@ def build_weapon(rig):
     slide = rounded("Pistol upper", grip_center + Vector((0,-.041,.051)),
                     (.034,.164,.037), steel,.005)
     attach(slide, rig, "hand_r")
+    muzzle = bpy.data.objects.new("Muzzle", None)
+    bpy.context.collection.objects.link(muzzle)
+    muzzle.parent = slide
+    muzzle.location = (0, -.082, .002)
     sight = rounded("Pistol sight", grip_center + Vector((0,-.106,.073)),
                     (.013,.018,.010), steel,.003)
     attach(sight, rig, "hand_r")
+
+    rig.animation_data.action = bpy.data.actions["Survivor_reload"]
+    bpy.context.scene.frame_set(7)
+    middle = bones["middle_01_l"].head.lerp(bones["middle_01_l"].tail, .5)
+    ring = bones["ring_01_l"].head.lerp(bones["ring_01_l"].tail, .5)
+    magazine_center = rig.matrix_world @ middle.lerp(ring, .5)
+    magazine = rounded("Reload magazine", magazine_center, (.027,.043,.081), steel,.004)
+    attach(magazine, rig, "hand_l")
 
 
 def main():

@@ -27,6 +27,7 @@ exports/
 *.psd
 *.blend1
 node_modules/
+__pycache__/
 devlog/**/*.mp4
 devlog/**/*.webm
 devlog/**/*.mov

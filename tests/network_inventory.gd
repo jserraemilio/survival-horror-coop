@@ -180,9 +180,13 @@ func guest() -> void:
 	check(combat.reserve == rounds, "Las operaciones no cambian la cantidad de cartuchos")
 	if not await wait_for(func(): return hall.scene_items.rows.has(7) and not session.partner_armed, "Pistola soltada y desarme del compañero replicados"):
 		return
+	if not await wait_for(func(): return str(session.other.body.animation).begins_with("idle_"),
+			"El invitado ve al anfitrión con las manos libres"):
+		return
 	session._controls(Vector2.ZERO, Vector2.UP, false, true)
 	if not await wait_for(func(): return combat.inventory.count("pistol") == 2, "Invitado recoge la pistola del compañero"):
 		return
+	check(actor.body.action == SurvivorAnimation.Action.PICKUP, "El gesto acompaña a la recogida confirmada")
 	var transferred: int = combat.inventory.next_id - 1
 	session.inventory_operation("equip", transferred, Vector2i.ZERO, false, 0)
 	if not await wait_for(func(): return combat.inventory.equipped == transferred, "Equipamiento confirmado en el inventario remoto"):
@@ -204,6 +208,9 @@ func guest() -> void:
 		return
 	session._controls(Vector2.ZERO, Vector2.UP, false, true)
 	if not await wait_for(func(): return not hall.door.locked and hall.door.is_open, "Puerta y cerradura sincronizadas"):
+		return
+	if not await wait_for(func(): return actor.body.action == SurvivorAnimation.Action.INTERACT,
+			"El gesto acompaña a la apertura confirmada"):
 		return
 	if not await wait_for(func(): return hall.scene_items.nearest(actor) == 2 and combat.health == 32, "Salud baja y botiquín alcanzable"):
 		return

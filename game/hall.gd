@@ -163,7 +163,7 @@ func _process(delta: float) -> void:
 	door.get_node("Leaf").modulate.a = 0.42 if local_player.position.y < -160 else 1.0
 
 func _on_player_damaged(actor: CharacterBody2D) -> void:
-	$Session.broadcast_feedback(actor.position, "damage")
+	$Session.actor_damaged(actor)
 
 func feedback(at: Vector2, kind: String, direction := Vector2.RIGHT) -> void:
 	var point := at

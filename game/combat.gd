@@ -51,6 +51,11 @@ func reload() -> void:
 	if inventory.equipped != 0 and reload_left <= 0.0 and magazine < magazine_size and reserve > 0 and health > 0:
 		reload_left = reload_time
 
+func reload_progress() -> float:
+	if reload_left <= 0.0:
+		return -1.0
+	return clampf(1.0 - reload_left / maxf(reload_time, 0.001), 0.0, 1.0)
+
 func can_fire() -> bool:
 	return health > 0 and cooldown <= 0.0 and reload_left <= 0.0 and magazine > 0
 
