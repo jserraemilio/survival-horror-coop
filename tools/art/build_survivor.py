@@ -235,30 +235,31 @@ def pose_orientation(bone, goal):
     bpy.context.view_layer.update()
 
 
-def narrow_stance(rig, width, depth):
+def set_static_stance(rig, width, stagger, extension):
     bones = rig.pose.bones
     center = (bones["foot_l"].head + bones["foot_r"].head) / 2
+    forward = Vector((0, -1, 0))
     for side in ("l", "r"):
         thigh, calf, foot = (bones[f"{joint}_{side}"] for joint in ("thigh", "calf", "foot"))
         hip = thigh.head.copy()
-        knee = calf.head.copy()
         ankle = foot.head.copy()
         ankle.x = center.x + (ankle.x - center.x) * width
-        ankle.y = center.y + (ankle.y - center.y) * depth
+        ankle.y = center.y + (ankle.y - center.y) * stagger
 
-        # Solve the two bone lengths in the original knee's bend plane.
-        reach = ankle - hip
-        axis = reach.normalized()
-        bend = knee - hip
-        bend = (bend - axis * bend.dot(axis)).normalized()
-        distance = min(reach.length, thigh.length + calf.length - .0001)
+        # Set the extension independently of the stance width. Let the knee bend
+        # forward so closing the stance cannot push the knee out to the side.
+        distance = (thigh.length + calf.length) * extension
+        ankle.z = hip.z - sqrt(distance**2 - (ankle.xy - hip.xy).length_squared)
+        axis = (ankle - hip).normalized()
+        bend = (forward - axis * forward.dot(axis)).normalized()
         along = (thigh.length**2 - calf.length**2 + distance**2) / (2 * distance)
-        offset = sqrt(max(0, thigh.length**2 - along**2))
+        offset = sqrt(thigh.length**2 - along**2)
         knee_goal = hip + axis * along + bend * offset
 
         foot_forward = foot.tail - foot.head
         toe_angle = atan2(foot_forward.x, -foot_forward.y)
-        foot_goal = Quaternion((0, 0, 1), -toe_angle * .32) @ foot.matrix.to_quaternion()
+        toe_out = max(-.19, min(.19, toe_angle))
+        foot_goal = Quaternion((0, 0, 1), toe_out - toe_angle) @ foot.matrix.to_quaternion()
         pose_orientation(thigh, (thigh.tail - hip).rotation_difference(knee_goal - hip)
                          @ thigh.matrix.to_quaternion())
         pose_orientation(calf, (calf.tail - calf.head).rotation_difference(ankle - calf.head)
@@ -295,9 +296,9 @@ def bake(rig, source, shoes):
                     orientation = upper_pose[name]
                 pose_orientation(target, orientation @ correction)
             if clip == "idle":
-                narrow_stance(rig, .59, .54)
+                set_static_stance(rig, .60, .34, .995)
             elif clip == "aim":
-                narrow_stance(rig, .72, .70)
+                set_static_stance(rig, .72, .65, .986)
             depsgraph = bpy.context.evaluated_depsgraph_get()
             mesh = shoes.evaluated_get(depsgraph)
             floor = min((mesh.matrix_world @ v.co).z for v in mesh.data.vertices)

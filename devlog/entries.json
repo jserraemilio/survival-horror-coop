@@ -134,5 +134,17 @@
     "pending": "Revisar el ajuste en una partida antes de ampliar las animaciones.",
     "image": "agarre-07.png",
     "alt": "El superviviente sostiene la pistola al apuntar de perfil junto a la mesa."
+  },
+  {
+    "version": "0.7.0-art.3",
+    "date": "2026-12-17",
+    "status": "Piloto pulido",
+    "title": "Una postura natural en reposo",
+    "text": "Las rodillas del superviviente siguen la línea entre caderas y tobillos al estar quieto, incluso al apuntar.",
+    "decision": "La extensión de las piernas y la anchura del apoyo se ajustan por separado. La flexión queda hacia delante.",
+    "auto": "Verificadas las 64 celdas estáticas y la coincidencia exacta de las 128 celdas de marcha.",
+    "visual": "Revisadas las siluetas de espalda y en tres cuartos dentro del vestíbulo.",
+    "image": "postura-07.png",
+    "alt": "El superviviente de espaldas en el vestíbulo con las piernas alineadas bajo las caderas."
   }
 ]

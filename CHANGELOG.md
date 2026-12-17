@@ -2,6 +2,16 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.7.0-art.3 · Una postura natural en reposo · 2026-12-17 · Piloto pulido
+
+Las rodillas del superviviente siguen la línea entre caderas y tobillos al estar quieto, incluso al apuntar.
+
+- **Decisión** — La extensión de las piernas y la anchura del apoyo se ajustan por separado. La flexión queda hacia delante.
+- **Pruebas automáticas** — Verificadas las 64 celdas estáticas y la coincidencia exacta de las 128 celdas de marcha.
+- **Revisión visual** — Revisadas las siluetas de espalda y en tres cuartos dentro del vestíbulo.
+
+[Captura del juego](devlog/postura-07.png)
+
 ## 0.7.0-art.2 · Postura y agarre del superviviente · 2026-12-17 · Piloto pulido
 
 El apoyo es más recogido al estar quieto, los muslos tienen una silueta más limpia y la pistola queda en la mano al apuntar.
