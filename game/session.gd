@@ -522,7 +522,7 @@ func _physics_process(delta: float) -> void:
 		_state.rpc_id(guest_id, local.position, local.direction, local.torch.visible,
 				other.position, other.torch.visible, hall.door.is_open, local.visual_aiming, encounter)
 		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, hall.enemy.state,
-				hall.enemy.facing, a.health, a.inventory.equipped != 0, a.reload_progress(),
+				hall.enemy.facing, hall.enemy.visual_phase(), a.health, a.inventory.equipped != 0, a.reload_progress(),
 				b.health, b.reload_left, b.reload_progress(), b.cooldown, encounter)
 	elif has_snapshot:
 		local.follow_snapshot(delta)
@@ -537,11 +537,11 @@ func _tick_combat(actor: CharacterBody2D, delta: float) -> void:
 		broadcast_feedback(actor.position, "reload_done")
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _combat_state(enemy_pos: Vector2, enemy_hp: int, pose: int, facing: Vector2,
+func _combat_state(enemy_pos: Vector2, enemy_hp: int, pose: int, facing: Vector2, phase: float,
 		host_hp: int, host_armed: bool, host_reload: float, guest_hp: int, reloading: float,
 		guest_reload: float, cooldown: float, round_id: int) -> void:
 	if joined and not hosting and round_id == encounter:
-		hall.enemy.accept_snapshot(enemy_pos, enemy_hp, pose, facing)
+		hall.enemy.accept_snapshot(enemy_pos, enemy_hp, pose, facing, phase)
 		other.get_node("Combat").health = host_hp
 		partner_armed = host_armed
 		other.replica_armed = host_armed

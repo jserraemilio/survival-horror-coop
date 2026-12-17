@@ -5,6 +5,7 @@ var failed := false
 var args := OS.get_cmdline_user_args()
 var shots := 0
 var impacts := 0
+var creature_reactions := 0
 var local_fire_poses := 0
 var remote_fire_poses := 0
 
@@ -30,26 +31,30 @@ func run() -> void:
 		if kind == "shot":
 			shots += 1
 		elif kind == "hit":
-			impacts += 1)
+			impacts += 1
+			if str(room.enemy.body.animation).begins_with("hurt_"):
+				creature_reactions += 1)
 	session = room.get_node("Session")
 	room.local_player.set_physics_process(false)
 	room.local_player.body.action_started.connect(func(action):
 		if action == SurvivorAnimation.Action.SHOOT:
 			local_fire_poses += 1)
 	if session.hosting:
-		room.enemy.position = Vector2(0, -300)
+		room.enemy.position = Vector2(0, -24)
 		room.enemy.speed = 0
-		room.local_player.position = Vector2(-70, -300)
-		room.local_player.face(room.local_player.aim_from_cursor(room.enemy.global_position + Vector2(0, -42)))
+		room.local_player.position = Vector2(-70, -24)
+		room.local_player.face(room.local_player.aim_from_cursor(room.enemy.global_position + room.enemy.BODY_HEIGHT))
 		var opt := PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--log-file", ".godot/net-combat-guest.log", "--script", "res://tests/network_combat.gd", "--", "--local-client", "--port=27932"])
 		if "--capture" in args:
+			opt.insert(0, "1152x648")
+			opt.insert(0, "--resolution")
 			opt.append("--capture")
 		else:
 			opt.insert(0, "--headless")
 		var pid := OS.create_process(OS.get_executable_path(), opt)
 		while not session.joined:
 			await physics_frame
-		session.other.position = Vector2(70, -300)
+		session.other.position = Vector2(70, -24)
 		session.other.face(Vector2.LEFT)
 		session.guest_aim = Vector2.LEFT
 		room.local_player.visual_aiming = true
@@ -58,6 +63,7 @@ func run() -> void:
 		session._combat_action(room.local_player, true, false)
 		await pause_frames(60)
 		check(room.enemy.health == 30, "Ambos jugadores dañan al mismo enemigo")
+		check(creature_reactions == 2, "El anfitrión ve la reacción a ambos impactos")
 		check(session.other.body.animation == &"aim_w", "El anfitrión ve la pose de apuntado del invitado")
 		check(shots == 2 and impacts == 2 and local_fire_poses == 1, "Un efecto y una pose por disparo aceptado")
 		session._combat_action(room.local_player, false, true)
@@ -85,7 +91,13 @@ func run() -> void:
 		await pause_frames(79)
 		check(session.other.body.action == SurvivorAnimation.Action.DEATH and session.other.body.frame == 9,
 			"La muerte del invitado mantiene el último fotograma en el anfitrión")
-		room.enemy.hurt(room.enemy.max_health)
+		session.local.get_node("Combat").cooldown = 0.0
+		var lethal_aim: Vector2 = room.enemy.position - session.local.position
+		session._combat_action(session.local, true, false, lethal_aim.normalized())
+		check(room.enemy.health == 0 and str(room.enemy.body.animation).begins_with("death_"),
+			"El disparo letal inicia la caída en el anfitrión")
+		await pause_frames(76)
+		check(room.enemy.body.frame == 13, "El anfitrión conserva el cadáver")
 		room.door.set_open(true)
 		var options = room.get_node("Options")
 		options.panel.show()
@@ -101,6 +113,13 @@ func run() -> void:
 		if session.joined:
 			room.enemy.position = session.other.position + Vector2(-19, -5)
 			room.enemy.reset_physics_interpolation()
+			while room.enemy.state != room.enemy.State.WINDUP and session.joined:
+				await physics_frame
+			await pause_frames(26)
+			check(room.enemy.warning_arc.visible, "El indicador del anfitrión sigue activo")
+			if "--capture" in args:
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("res://.godot/art-pilot/v08-net-host.png")
 		while OS.is_process_running(pid):
 			await physics_frame
 		check(OS.get_process_exit_code(pid) == 0, "Resultado del invitado")
@@ -112,7 +131,7 @@ func run() -> void:
 				remote_fire_poses += 1)
 		await pause_frames(30)
 		check(str(session.other.body.animation).begins_with("aim_"), "El invitado ve la pose de apuntado del anfitrión")
-		var aim: Vector2 = room.local_player.aim_from_cursor(room.enemy.global_position + Vector2(0, -42)).normalized()
+		var aim: Vector2 = room.local_player.aim_from_cursor(room.enemy.global_position + room.enemy.BODY_HEIGHT).normalized()
 		session._move.rpc_id(1, Vector2.ZERO, aim, session.encounter)
 		await pause_frames(5)
 		var before := shots
@@ -124,6 +143,7 @@ func run() -> void:
 			"Destello y pose inmediatos, munición pendiente del anfitrión")
 		await pause_frames(60)
 		check(room.enemy.health == 30, "Daño replicado al invitado")
+		check(creature_reactions == 2, "El invitado ve la reacción a ambos impactos")
 		check(room.local_player.get_node("Combat").magazine == 5, "Munición replicada al invitado")
 		check(shots == 2 and impacts == 2 and session.predicted_shots.is_empty()
 			and local_fire_poses == 1 and remote_fire_poses == 1, "La confirmación no repite el disparo ni su pose")
@@ -160,6 +180,16 @@ func run() -> void:
 		if "--capture" in args:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://.godot/survivor-net-death-07.png")
+		while room.enemy.health > 0:
+			await physics_frame
+		await process_frame
+		check(str(room.enemy.body.animation).begins_with("death_"), "El invitado ve comenzar la caída")
+		await pause_frames(71)
+		check(room.enemy.body.frame == 13 and room.enemy.collision_layer == 0,
+			"El invitado conserva el último fotograma del cadáver")
+		if "--capture" in args:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://.godot/art-pilot/v08-net-death.png")
 		var restart: Button = room.get_node("Options").panel.find_child("RestartEncounter", true, false)
 		check(restart.disabled, "El invitado ve que el reinicio corresponde al anfitrión")
 		while session.encounter == 0:
@@ -178,17 +208,30 @@ func run() -> void:
 		check(combat.magazine == combat.magazine_size - 1, "El invitado puede volver a disparar")
 		while room.enemy.state != room.enemy.State.WINDUP:
 			await physics_frame
-		check(combat.health == combat.max_health, "El invitado recibe el aviso antes del daño")
-		if "--capture" in args:
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("res://.godot/combat-windup.png")
+		room.get_node("Options").attack_indicator.button_pressed = false
+		await process_frame
+		check(combat.health == combat.max_health and str(room.enemy.body.animation).begins_with("windup_")
+			and not room.enemy.warning_arc.visible, "El invitado ve la preparación antes del daño sin el arco")
 		for i in 28:
 			session._move.rpc_id(1, Vector2.RIGHT, Vector2.UP, session.encounter)
+			if "--capture" in args and i == 26:
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("res://.godot/art-pilot/v08-net-windup.png")
 			await physics_frame
 		session._move.rpc_id(1, Vector2.ZERO, Vector2.UP, session.encounter)
+		while room.enemy.state == room.enemy.State.WINDUP:
+			await physics_frame
+		await process_frame
+		check(str(room.enemy.body.animation).begins_with("swing_"), "El invitado ve la ejecución autoritativa")
 		while room.enemy.state != room.enemy.State.RECOVERY:
 			await physics_frame
-		check(combat.health == combat.max_health, "El invitado evita el golpe con movimiento normal")
+		await process_frame
+		check(combat.health == combat.max_health and str(room.enemy.body.animation).begins_with("recovery_"),
+			"El invitado evita el golpe con movimiento normal y ve la recuperación")
+		if "--capture" in args:
+			await pause_frames(15)
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://.godot/art-pilot/v08-net-recovery.png")
 		session.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	print("Fallos red combate: ", int(failed))
 	quit(1 if failed else 0)

@@ -88,6 +88,8 @@ func _ready() -> void:
 	navigation.setup(PackedVector2Array(OUTLINE), door)
 	enemy.navigation = navigation
 	$Objects.add_child(enemy)
+	options.attack_indicator.button_pressed = enemy.show_attack_indicator
+	options.attack_indicator_toggled.connect(enemy.set_attack_indicator_visible)
 	enemy.damaged_player.connect(_on_player_damaged)
 	enemy.attack_prepared.connect(func(at): $Session.broadcast_feedback(at, "windup"))
 	enemy.attack_swung.connect(func(at): $Session.broadcast_feedback(at, "swing"))

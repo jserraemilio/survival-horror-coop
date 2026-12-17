@@ -57,7 +57,14 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 - [x] Escala, estética y postura del superviviente aprobadas como base.
 - [x] Disparo con retroceso de brazos, recarga, reacción al daño, caída y gesto de puerta o recogida.
 - [x] Pistola baja y manos libres según equipamiento. La recarga sigue el tiempo del anfitrión y la confirmación del disparo del invitado conserva una sola pose.
-- [ ] Evaluar el conjunto completo en una partida prolongada. El enemigo y el segundo superviviente quedan para otra iteración.
+- [ ] Evaluar el conjunto completo en una partida prolongada. El segundo superviviente queda para otra iteración.
+
+## Implementado · 0.8.0
+
+- [x] Civil infectado original con ropa deteriorada, silueta asimétrica y siete animaciones en ocho direcciones.
+- [x] Preparación, golpe y recuperación sincronizados con la fase de ataque del anfitrión. Reacción al impacto y caída en ambos pares ENet.
+- [x] Indicador de ataque configurable por jugador y ajuste del apuntado al fotograma visible con la misma colisión física.
+- [ ] Valorar en partida la anticipación por animación y reservar el ajuste de dificultad para el recorrido jugable completo.
 
 ## Siguiente prueba propuesta
 

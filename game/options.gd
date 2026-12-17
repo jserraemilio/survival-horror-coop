@@ -1,11 +1,13 @@
 extends CanvasLayer
 
 signal restart_requested
+signal attack_indicator_toggled(visible: bool)
 
 var panel: PanelContainer
 var slider: HSlider
 var label: Label
 var muted: CheckButton
+var attack_indicator: CheckButton
 var restart: Button
 
 func _ready() -> void:
@@ -33,6 +35,10 @@ func _ready() -> void:
 	muted.button_pressed = AudioServer.is_bus_mute(0)
 	muted.toggled.connect(func(value): AudioServer.set_bus_mute(0, value))
 	box.add_child(muted)
+	attack_indicator = CheckButton.new()
+	attack_indicator.text = "Indicador de ataque"
+	attack_indicator.toggled.connect(func(value): attack_indicator_toggled.emit(value))
+	box.add_child(attack_indicator)
 	restart = Button.new()
 	restart.name = "RestartEncounter"
 	restart.text = "Reiniciar encuentro"

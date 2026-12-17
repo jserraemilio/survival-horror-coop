@@ -27,9 +27,17 @@ El escenario provisional se genera con formas, paletas y grano de semilla fija. 
 
 La cámara ortográfica de producción parte de 30° para encajar con la diagonal 2:1. Las celdas de pie miden 96 × 96 y anclan los pies en (48, 76). Las de caída miden 160 × 160 con el pivote en (80, 108). Las dos conservan el mismo origen y escala en Godot. La silueta en reposo mide entre 65 y 72 píxeles lógicos según la vista y el fotograma. La escala del modelo es única para evitar saltos al girar. La escala, el atuendo y la postura aprobados sirven de base para las animaciones de combate. El proceso de regeneración y las fuentes están en [art-source](art-source/README.md).
 
-La segunda estancia y la criatura usan formas y colores deliberadamente provisionales. El HUD de combate muestra vida y munición en texto. Destellos cálidos señalan disparos y rojos indican impactos o daño.
+La segunda estancia conserva el arte provisional del escenario. El HUD de combate muestra vida y munición en texto. Destellos cálidos señalan disparos y rojos indican impactos o daño.
 
-El superviviente abre la puerta con la mano libre y se inclina al recoger un objeto. La criatura levanta los brazos y dibuja un arco ámbar a ras de suelo antes de golpear. La postura y el color del arco cambian durante el golpe y la recuperación se reconoce por la postura encorvada.
+El superviviente abre la puerta con la mano libre y se inclina al recoger un objeto.
+
+## Civil infectado
+
+El primer infectado lleva camisa azul grisácea con suciedad y una manga desgarrada, pantalón marrón lavado y zapatos civiles raspados. La nuca caída, un hombro más bajo, la piel pálida moteada y un paso arrastrado distinguen su silueta de la chaqueta oliva y la mochila del superviviente. Las proporciones siguen siendo humanas. Sus codos y rodillas se flexionan por el peso del cuerpo, y la inclinación le hace parecer más bajo en parte de las vistas.
+
+Para anunciar el golpe, baja el centro de gravedad, gira el torso y levanta el brazo derecho. El ataque barre hacia delante. Durante la recuperación, el brazo cae y el cuerpo tarda en recomponerse. El arco ámbar de preparación y el arco rojo de ejecución son una ayuda aparte que puede ocultarse desde Opciones. La luz base y los píxeles transparentes siguen el mismo flujo de Blender que el superviviente.
+
+## Interfaz del encuentro
 
 La cuadrícula de inventario se muestra sobre la partida atenuada. Fondo madera oscura, borde de latón y siluetas de objeto originales con píxeles grandes. Los iconos giran y escalan con la huella de cada objeto. El verde marca una colocación válida y el granate una inválida. El arma equipada lleva una etiqueta y los objetos del escenario se señalan con un anillo a ras de suelo.
 

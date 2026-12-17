@@ -159,5 +159,18 @@
     "pending": "Valorar las transiciones en una partida cooperativa prolongada.",
     "image": "recarga-07.png",
     "alt": "El superviviente recarga de perfil junto a la mesa del vestíbulo."
+  },
+  {
+    "version": "0.8.0",
+    "date": "2026-12-17",
+    "status": "Jugable",
+    "title": "El civil infectado",
+    "text": "El infectado arrastra los pies, levanta un brazo antes del zarpazo y cae al recibir daño letal. Siete animaciones usan ocho vistas de Blender.",
+    "decision": "El anfitrión sincroniza el tiempo del ataque. Cada jugador puede ocultar el arco.",
+    "auto": "Apuntado sobre la silueta, bloqueo por puertas, daño, caída y regresiones ENet.",
+    "visual": "Ciclo grabado en el vestíbulo y revisado con dos ventanas.",
+    "pending": "Valorar la anticipación en una partida cooperativa.",
+    "image": "infectado-08.png",
+    "alt": "El infectado levanta el brazo frente al superviviente sobre la alfombra del vestíbulo con el arco de ataque desactivado."
   }
 ]

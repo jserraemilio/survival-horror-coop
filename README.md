@@ -36,7 +36,9 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 
 El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen comienza al 50 % cada vez que se inicia el juego. En cooperativo, cada ventana tiene sus propios controles de sonido y Escape no pausa la partida compartida.
 
-Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. La puerta vuelve a estar cerrada con llave. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen y el silencio de cada ventana.
+Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. La puerta vuelve a estar cerrada con llave. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen, el silencio y el ajuste del indicador de cada ventana.
+
+Para valorar la animación del infectado, desactiva **Indicador de ataque** en Escape y acércate hasta que levante un brazo. Puedes apartarte con WASD. El ajuste es local a la ventana y el sonido de aviso sigue activo.
 
 La linterna y la pose siguen al cursor. Si el cursor está sobre la criatura, el disparo comprueba su posición en el suelo. La puerta y los muebles siguen bloqueando la trayectoria. El retroceso se ve en el personaje y el impacto confirmado tiene su propio destello y sonido. El invitado recibe el efecto del disparo de inmediato cuando su último estado indica que puede disparar. El anfitrión confirma la munición y el daño.
 
@@ -84,6 +86,7 @@ Tras importar los recursos, ejecuta las pruebas desde la misma terminal. Comprue
 & $godot --path . --headless --script res://tests/menu.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/inventory.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/survivor.gd
+& $godot --path . --headless --fixed-fps 60 --script res://tests/creature.gd
 & $godot --path . --headless --script res://tests/network_combat.gd -- --local-host --port=27932
 & $godot --path . --headless --script res://tests/network_inventory.gd -- --local-host --port=27933
 # Dos procesos ENet. El anfitrión inicia y verifica dos conexiones sucesivas.

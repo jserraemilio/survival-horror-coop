@@ -18,9 +18,12 @@ signal attack_swung(at: Vector2)
 @export_range(0.0, 0.5) var hit_stagger := 0.17
 @export var max_health := 100
 @export var memory_seconds := 5.0
+@export var show_attack_indicator := true
 
 const HIT_FLASH_TIME := 0.22
-const VISUAL_BOUNDS := Rect2(-11, -50, 22, 52)
+const DIRECTIONS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+const WALK_CYCLE_DISTANCE := 49.0
+const AIM_MARGIN := 2
 const BODY_HEIGHT := Vector2(0, -30)
 var health := 100
 var state := State.IDLE
@@ -32,12 +35,18 @@ var landed := false
 var stagger_left := 0.0
 var hit_flash := 0.0
 var stride := 0.0
+var walking := false
+var visual_age := 0.0
+var death_age := 0.0
+var replica_phase := -1.0
+var aim_masks: Dictionary[Texture2D, BitMap] = {}
 var navigation
 var route := PackedVector2Array()
 var replan_left := 0.0
 var route_door_open := false
 var replica_target := Vector2.ZERO
 var warning_arc: Line2D
+@onready var body: AnimatedSprite2D = $Body
 
 func _ready() -> void:
 	add_to_group("creatures")
@@ -68,31 +77,56 @@ func reset_encounter(spawn: Vector2) -> void:
 	stagger_left = 0.0
 	hit_flash = 0.0
 	stride = 0.0
+	walking = false
+	visual_age = 0.0
+	death_age = 0.0
+	replica_phase = -1.0
 	route.clear()
 	replan_left = 0.0
 	_update_collision()
 	reset_physics_interpolation()
-	queue_redraw()
+	_update_pose()
 
 func _update_collision() -> void:
 	collision_layer = 2 if health > 0 else 0
 	collision_mask = 1 if health > 0 else 0
 
 func contains_cursor(cursor: Vector2) -> bool:
-	return health > 0 and VISUAL_BOUNDS.has_point(to_local(cursor))
+	if health <= 0:
+		return false
+	var sprite: AtlasTexture = body.sprite_frames.get_frame_texture(body.animation, body.frame)
+	var point := Vector2i((body.to_local(cursor) - body.offset + sprite.region.size * 0.5).floor())
+	var cell := Rect2i(Vector2i.ZERO, Vector2i(sprite.region.size))
+	if not cell.has_point(point):
+		return false
+	if not aim_masks.has(sprite.atlas):
+		var mask := BitMap.new()
+		mask.create_from_image_alpha(sprite.atlas.get_image(), 0.5)
+		aim_masks[sprite.atlas] = mask
+	var mask: BitMap = aim_masks[sprite.atlas]
+	var region_origin := Vector2i(sprite.region.position)
+	for y in range(-AIM_MARGIN, AIM_MARGIN + 1):
+		for x in range(-AIM_MARGIN, AIM_MARGIN + 1):
+			var probe := point + Vector2i(x, y)
+			if cell.has_point(probe) and mask.get_bitv(region_origin + probe):
+				return true
+	return false
 
 func hurt(amount: int) -> void:
+	if health <= 0:
+		return
 	health = maxi(0, health - amount)
 	stagger_left = hit_stagger
 	if health == 0:
 		state = State.DEAD
 		velocity = Vector2.ZERO
+		death_age = 0.0
 		_update_collision()
-	queue_redraw()
+	_update_pose()
 
 func show_hit() -> void:
 	hit_flash = HIT_FLASH_TIME
-	queue_redraw()
+	_update_pose()
 
 func hear(source: Vector2) -> void:
 	if health > 0 and position.distance_to(source) < hearing_range:
@@ -110,6 +144,7 @@ func can_see(actor: CharacterBody2D) -> bool:
 
 func step(delta: float, players: Array) -> void:
 	if state == State.DEAD:
+		death_age += delta
 		return
 	stagger_left = maxf(0.0, stagger_left - delta)
 	if state >= State.WINDUP:
@@ -132,7 +167,8 @@ func step(delta: float, players: Array) -> void:
 			landed = false
 			velocity = Vector2.ZERO
 			attack_prepared.emit(position)
-			queue_redraw()
+			walking = false
+			_update_pose()
 			return
 	else:
 		memory = maxf(0.0, memory - delta)
@@ -145,7 +181,7 @@ func step(delta: float, players: Array) -> void:
 		if not velocity.is_zero_approx():
 			facing = velocity.normalized()
 	move_and_slide()
-	_animate(get_position_delta().length())
+	_track_stride(get_position_delta().length())
 
 func _route_direction(delta: float, players: Array) -> Vector2:
 	navigation.update_player_exclusions(players)
@@ -185,7 +221,7 @@ func _step_attack(delta: float, players: Array) -> void:
 		State.RECOVERY:
 			if attack_left <= 0.0:
 				state = State.IDLE
-	queue_redraw()
+	_update_pose()
 
 func _try_hit(players: Array) -> void:
 	var victim: CharacterBody2D
@@ -203,7 +239,7 @@ func _try_hit(players: Array) -> void:
 	landed = true
 	damaged_player.emit(victim)
 
-func accept_snapshot(at: Vector2, hp: int, pose: int, direction: Vector2) -> void:
+func accept_snapshot(at: Vector2, hp: int, pose: int, direction: Vector2, phase: float) -> void:
 	replica_target = at
 	if position.distance_to(at) > 70.0:
 		position = at
@@ -211,63 +247,86 @@ func accept_snapshot(at: Vector2, hp: int, pose: int, direction: Vector2) -> voi
 	health = hp
 	state = pose as State
 	facing = direction
+	replica_phase = phase
 	_update_collision()
-	queue_redraw()
 
 func follow_snapshot(delta: float) -> void:
 	var previous := position
 	position = position.lerp(replica_target, 1.0 - exp(-27.0 * delta))
-	_animate(position.distance_to(previous))
+	_track_stride(position.distance_to(previous))
 
-func _animate(distance: float) -> void:
-	stride = fmod(stride + distance * 0.28, TAU) if distance > 0.05 else 0.0
-	queue_redraw()
+func _track_stride(distance: float) -> void:
+	walking = distance > 0.05 and (state == State.CHASE or state == State.INVESTIGATE)
+	if walking:
+		stride = fposmod(stride + distance / WALK_CYCLE_DISTANCE, 1.0)
+
+func visual_phase() -> float:
+	match state:
+		State.WINDUP:
+			return 1.0 - attack_left / attack_windup
+		State.SWING:
+			return 1.0 - attack_left / attack_active
+		State.RECOVERY:
+			return 1.0 - attack_left / attack_recovery
+		State.DEAD:
+			return death_age
+	return 0.0
+
+func set_attack_indicator_visible(enabled: bool) -> void:
+	show_attack_indicator = enabled
+	_update_warning_arc()
 
 func _process(delta: float) -> void:
-	if hit_flash > 0.0:
-		hit_flash = maxf(0.0, hit_flash - delta)
-		queue_redraw()
+	hit_flash = maxf(0.0, hit_flash - delta)
+	visual_age += delta
+	_update_pose()
+
+func _update_pose() -> void:
+	var clip := "idle"
+	var phase := 0.0
+	var timed := false
+	if state >= State.WINDUP:
+		phase = replica_phase if replica_phase >= 0.0 else visual_phase()
+	match state:
+		State.WINDUP:
+			clip = "windup"
+		State.SWING:
+			clip = "swing"
+		State.RECOVERY:
+			clip = "recovery"
+		State.DEAD:
+			clip = "death"
+			timed = true
+		_:
+			if hit_flash > 0.0:
+				clip = "hurt"
+				phase = HIT_FLASH_TIME - hit_flash
+				timed = true
+			elif walking:
+				clip = "walk"
+				phase = stride
+			else:
+				timed = true
+				phase = visual_age
+	var sector := posmod(roundi(facing.angle() / (PI / 4.0)), DIRECTIONS.size())
+	var animation := StringName(clip + "_" + DIRECTIONS[sector])
+	var frames := body.sprite_frames.get_frame_count(animation)
+	var frame := phase * body.sprite_frames.get_animation_speed(animation) if timed else phase * frames
+	if clip == "idle":
+		frame = fposmod(frame, frames)
+	if body.animation != animation:
+		body.animation = animation
+	body.frame = clampi(floori(frame), 0, frames - 1)
+	body.modulate = Color.WHITE.lerp(Color(1.0, 0.72, 0.63), hit_flash / HIT_FLASH_TIME)
+	_update_warning_arc()
 
 func _draw() -> void:
-	_draw_warning_arc()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.36))
 	draw_circle(Vector2.ZERO, 13, Color(0.025, 0.021, 0.019, 0.65))
 	draw_set_transform(Vector2.ZERO)
-	if state == State.DEAD:
-		draw_polygon(PackedVector2Array([Vector2(-16,-5), Vector2(-4,-10), Vector2(16,-5), Vector2(17,2), Vector2(-13,5)]), PackedColorArray([Color("573331")]))
-		return
-	var windup := state == State.WINDUP
-	var swinging := state == State.SWING
-	var recovering := state == State.RECOVERY
-	var lean := facing.x * (-4.0 if windup else (8.0 if swinging else 2.0))
-	var drop := 5.0 if recovering else 0.0
-	var shoulder := Vector2(lean, -34 + drop)
-	var head := Vector2(lean, -43 + drop)
-	var cloth := Color("c1886e") if hit_flash > 0.0 else Color("626749")
-	var skin := Color("c2aa81") if hit_flash <= 0.0 else Color("ffcf9c")
-	var step_offset := sin(stride) * 4.0
-	for side in [-1, 1]:
-		var hip := Vector2(side * 4, -15)
-		var foot := Vector2(side * (6 + step_offset * facing.x), -2 + side * step_offset * facing.y)
-		draw_line(hip, foot, Color("2c3028"), 5)
-		draw_line(foot, foot + Vector2(3, 0), Color("25251e"), 3)
-	draw_colored_polygon(PackedVector2Array([shoulder + Vector2(-8,0), shoulder + Vector2(8,1),
-		Vector2(6,-15), Vector2(-7,-14)]), cloth)
-	for side in [-1, 1]:
-		var arm := shoulder + Vector2(side * 8, 2)
-		var hand := arm + Vector2(side * 2, 15)
-		if windup:
-			hand = arm - facing * 7 + Vector2(0,-9)
-		elif swinging:
-			hand = arm + facing * 12 + Vector2(0,8)
-		draw_line(arm, hand, cloth.darkened(0.23), 4)
-		draw_rect(Rect2(hand - Vector2(2,2), Vector2(4,4)), skin)
-	draw_colored_polygon(PackedVector2Array([head + Vector2(-5,-4), head + Vector2(3,-6),
-		head + Vector2(6,-2), head + Vector2(5,5), head + Vector2(-3,6), head + Vector2(-6,2)]), skin)
-	draw_line(head + Vector2(-4,-2), head + Vector2(4,-3), Color("544537"), 2)
 
-func _draw_warning_arc() -> void:
-	warning_arc.visible = state == State.WINDUP or state == State.SWING
+func _update_warning_arc() -> void:
+	warning_arc.visible = show_attack_indicator and (state == State.WINDUP or state == State.SWING)
 	if not warning_arc.visible:
 		return
 	warning_arc.default_color = Color("e6ad76d9") if state == State.WINDUP else Color("ba6047d9")

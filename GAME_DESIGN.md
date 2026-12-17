@@ -14,7 +14,7 @@ El primer encuentro añade una pistola, munición limitada y una criatura lenta 
 
 El disparo fija brevemente la orientación de la pose. La recarga visual sigue el tiempo restante del anfitrión, tanto quieto como al caminar. Una reacción de daño puede cubrirla brevemente y la animación retoma la fase real si la recarga sigue activa. El daño interrumpe el gesto que se está viendo. Un disparo aceptado tras el golpe toma el control de la pose para mostrar el destello con el arma levantada. Abrir la puerta y recoger un objeto muestran un gesto al confirmarse la acción.
 
-La criatura anuncia el golpe, se compromete con una dirección y queda expuesta durante la recuperación. El jugador puede apartarse con el movimiento habitual. Los impactos frenan brevemente su marcha. La intención es que la distancia ganada sirva para recargar, cambiar de posición o dejar espacio al compañero.
+La criatura anuncia el golpe al levantar el brazo, se compromete con una dirección y queda expuesta mientras recupera el equilibrio. El jugador puede apartarse con el movimiento habitual y ocultar el arco de aviso desde Opciones. Los impactos frenan brevemente su marcha. La intención es que la distancia ganada sirva para recargar, cambiar de posición o dejar espacio al compañero. En cooperativo, el anfitrión decide la fase del ataque y el invitado la usa para mostrar el fotograma correspondiente.
 
 La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado. Si este vuelve, aparece de nuevo en el vestíbulo con la vida y el inventario guardados para el puesto J2. Se sincronizan los recursos del suelo y la puerta. Falta validar la experiencia en dos equipos.
 

@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.8.0 · El civil infectado · 2026-12-17 · Jugable
+
+El infectado arrastra los pies, levanta un brazo antes del zarpazo y cae al recibir daño letal. Siete animaciones usan ocho vistas de Blender.
+
+- **Decisión** — El anfitrión sincroniza el tiempo del ataque. Cada jugador puede ocultar el arco.
+- **Pruebas automáticas** — Apuntado sobre la silueta, bloqueo por puertas, daño, caída y regresiones ENet.
+- **Revisión visual** — Ciclo grabado en el vestíbulo y revisado con dos ventanas.
+- **Pendiente** — Valorar la anticipación en una partida cooperativa.
+
+[Captura del juego](devlog/infectado-08.png)
+
 ## 0.7.0 · El superviviente completa sus animaciones · 2026-12-17 · Jugable
 
 El superviviente dispara, recarga, reacciona al daño, cae y usa la mano libre al interactuar. La pistola se ve al llevarla equipada.

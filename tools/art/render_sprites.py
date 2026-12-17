@@ -17,6 +17,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from survivor_clips import CLIPS
+from creature_clips import CLIPS as CREATURE_CLIPS
 
 DIRECTIONS = ("e", "se", "s", "sw", "w", "nw", "n", "ne")
 # (exported clip, Blender action, weapon visible)
@@ -40,6 +41,13 @@ PAGES = {
     "survivor_fall": (160, (
         ("death", "death", False), ("armed_death", "death", True),
     )),
+}
+CREATURE_PAGES = {
+    "creature": (96, (("idle", "idle", False), ("walk", "walk", False), ("hurt", "hurt", False))),
+    "creature_attack": (96, (
+        ("windup", "windup", False), ("swing", "swing", False), ("recovery", "recovery", False),
+    )),
+    "creature_fall": (160, (("death", "death", False),)),
 }
 PIVOT_OFFSET = 28
 PITCH = 30.0
@@ -136,12 +144,12 @@ def write_png(path, rgba):
                      chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 6, 0, 0, 0)) +
                      chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
-def write_spriteframes(path, animations):
-    atlas_ids = {name: str(i + 1) for i, name in enumerate(PAGES)}
+def write_spriteframes(path, animations, pages, character):
+    atlas_ids = {name: str(i + 1) for i, name in enumerate(pages)}
     sections = ['[gd_resource type="SpriteFrames" load_steps=%d format=3]' %
-                (1 + len(PAGES) + sum(len(clip["cells"]) for clip in animations.values()))]
+                (1 + len(pages) + sum(len(clip["cells"]) for clip in animations.values()))]
     for name, atlas_id in atlas_ids.items():
-        sections.append(f'[ext_resource type="Texture2D" path="res://art/survivor/{name}.png" id="{atlas_id}"]')
+        sections.append(f'[ext_resource type="Texture2D" path="res://art/{character}/{name}.png" id="{atlas_id}"]')
     entries = []
     for name, clip in animations.items():
         frames = []
@@ -166,25 +174,26 @@ def write_spriteframes(path, animations):
     path.write_text("\n\n".join(sections) + "\n", encoding="utf-8", newline="\n")
 
 
-def render_atlas(scene, page, frame_path, preview, output, animations, bounds):
-    cell, variants = PAGES[page]
+def render_atlas(scene, page, frame_path, preview, output, animations, bounds, pages, clips, character):
+    cell, variants = pages[page]
+    prefix = character.capitalize()
     scene.render.resolution_x = cell * OVERSAMPLE
     scene.render.resolution_y = cell * OVERSAMPLE
     scene.camera.data.ortho_scale = cell / PIXELS_PER_METER
     root = bpy.data.objects["SpriteRoot"]
-    rig = bpy.data.objects["SurvivorRig"]
+    rig = bpy.data.objects[prefix + "Rig"]
     weapon = [item for item in bpy.data.objects if item.name.startswith("Pistol ")]
-    magazine = bpy.data.objects["Reload magazine"]
-    muzzle = bpy.data.objects["Muzzle"]
-    columns = len(variants) if preview else sum(CLIPS[clip].frames for _, clip, _ in variants)
+    magazine = bpy.data.objects.get("Reload magazine")
+    muzzle = bpy.data.objects.get("Muzzle")
+    columns = len(variants) if preview else sum(clips[clip].frames for _, clip, _ in variants)
     sheet = np.zeros((cell * len(DIRECTIONS), cell * columns, 4), dtype=np.uint8)
     for sector, direction in enumerate(DIRECTIONS):
         root.rotation_euler.z = screen_heading(sector)
         x = 0
         y = sector * cell
         for variant, clip, armed in variants:
-            settings = CLIPS[clip]
-            action = bpy.data.actions["Survivor_" + clip]
+            settings = clips[clip]
+            action = bpy.data.actions[prefix + "_" + clip]
             rig.animation_data.action = action
             rig.animation_data.action_slot = action.slots[0]
             for part in weapon:
@@ -193,12 +202,15 @@ def render_atlas(scene, page, frame_path, preview, output, animations, bounds):
             cells = []
             bounds[label] = []
             sample = 2 if clip.startswith("shoot") else settings.frames // 2 + 1
-            if clip == "death":
+            if clip in ("death", "windup"):
                 sample = settings.frames
+            elif clip == "swing":
+                sample = 1
             frame_numbers = [sample] if preview else range(1, settings.frames + 1)
             muzzle_offset = None
             for frame in frame_numbers:
-                magazine.hide_render = not (clip.startswith("reload") and 4 <= frame <= 8)
+                if magazine is not None:
+                    magazine.hide_render = not (clip.startswith("reload") and 4 <= frame <= 8)
                 scene.frame_set(frame)
                 if clip.startswith("shoot") and frame == 1:
                     point = world_to_camera_view(scene, scene.camera, muzzle.matrix_world.translation)
@@ -230,6 +242,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--preview", action="store_true", help="Render one sample per clip and direction")
+    parser.add_argument("--character", choices=("survivor", "creature"), default="survivor")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     args.output.mkdir(parents=True, exist_ok=True)
     args.work.mkdir(parents=True, exist_ok=True)
@@ -238,9 +251,11 @@ def main():
     animations = {}
     bounds = {}
     atlases = {}
-    for page in PAGES:
-        atlas = render_atlas(scene, page, frame_path, args.preview, args.output, animations, bounds)
-        size = PAGES[page][0]
+    pages, clips = (CREATURE_PAGES, CREATURE_CLIPS) if args.character == "creature" else (PAGES, CLIPS)
+    for page in pages:
+        atlas = render_atlas(scene, page, frame_path, args.preview, args.output, animations, bounds,
+                             pages, clips, args.character)
+        size = pages[page][0]
         atlases[page] = {"cell": [size, size], "pivot": [size // 2, size // 2 + PIVOT_OFFSET],
                         "sha256": hashlib.sha256(atlas.read_bytes()).hexdigest()}
     if not args.preview:
@@ -249,9 +264,9 @@ def main():
         metadata = "\n".join(f"    {json.dumps(key)}: {json.dumps(value)}{',' if i < len(animations) - 1 else ''}"
                              for i, (key, value) in enumerate(animations.items()))
         header = json.dumps({key: value for key, value in manifest.items() if key != "animations"}, indent=2)
-        (args.output / "survivor.json").write_text(header[:-2] + ',\n  "animations": {\n' +
+        (args.output / f"{args.character}.json").write_text(header[:-2] + ',\n  "animations": {\n' +
                                                    metadata + "\n  }\n}\n", encoding="utf-8", newline="\n")
-        write_spriteframes(args.output / "survivor_frames.tres", animations)
+        write_spriteframes(args.output / f"{args.character}_frames.tres", animations, pages, args.character)
     (args.work / "bounds.json").write_text(json.dumps(bounds), encoding="utf-8")
 
 

@@ -42,7 +42,7 @@ try {
     $assets = Join-Path $cache 'mh-system'
     $null = New-Item -ItemType Directory -Force $assets
     $paths = @(tar.exe -tf $systemAssets | Where-Object {
-        $_ -match '^(clothes/(male_casualsuit05|shoes03)|hair/short01|skins/middleage_caucasian_male)/'
+        $_ -match '^(clothes/(male_casualsuit03|male_casualsuit05|shoes03|shoes04)|hair/(short01|short02)|skins/middleage_caucasian_male)/'
     })
     if ($LASTEXITCODE -ne 0 -or $paths.Count -eq 0) { throw 'Paquete de recursos CC0 incompleto' }
     tar.exe -xf $systemAssets -C $assets $paths
@@ -55,7 +55,16 @@ try {
         Get-Archive $download.url $animation $ual
     }
     tar.exe -xf $animation -C $cache
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar la biblioteca de animaciones' }
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar UAL1' }
+
+    $animation = Join-Path $cache 'ual2.zip'
+    $ual = '4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68'
+    if (!(Test-Path -LiteralPath $animation) -or (Get-FileHash -LiteralPath $animation).Hash -ne $ual) {
+        $download = Invoke-RestMethod -Method Post 'https://quaternius.itch.io/universal-animation-library-2/file/17958478?source=game_download&as_props=1'
+        Get-Archive $download.url $animation $ual
+    }
+    tar.exe -xf $animation -C $cache
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar UAL2' }
 } finally {
     $env:BLENDER_USER_RESOURCES = $previousResources
 }
