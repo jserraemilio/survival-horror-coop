@@ -121,5 +121,18 @@
     "pending": "Aprobar escala, estética y animación antes de ampliar el repertorio.",
     "image": "superviviente-07.png",
     "alt": "Captura real del nuevo superviviente apuntando junto a la puerta del vestíbulo."
+  },
+  {
+    "version": "0.7.0-art.2",
+    "date": "2026-12-17",
+    "status": "Piloto pulido",
+    "title": "Postura y agarre del superviviente",
+    "text": "El apoyo es más recogido al estar quieto, los muslos tienen una silueta más limpia y la pistola queda en la mano al apuntar.",
+    "decision": "La pose fija la empuñadura a partir de los dedos y el arma sigue el hueso de la mano.",
+    "auto": "Verificados agarre, atlas de 192 celdas, colisiones y apuntado en ENet.",
+    "visual": "Comparadas las vistas prerenderizadas y revisadas las poses en el vestíbulo.",
+    "pending": "Revisar el ajuste en una partida antes de ampliar las animaciones.",
+    "image": "agarre-07.png",
+    "alt": "El superviviente sostiene la pistola al apuntar de perfil junto a la mesa."
   }
 ]

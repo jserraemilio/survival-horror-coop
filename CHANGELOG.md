@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.7.0-art.2 · Postura y agarre del superviviente · 2026-12-17 · Piloto pulido
+
+El apoyo es más recogido al estar quieto, los muslos tienen una silueta más limpia y la pistola queda en la mano al apuntar.
+
+- **Decisión** — La pose fija la empuñadura a partir de los dedos y el arma sigue el hueso de la mano.
+- **Pruebas automáticas** — Verificados agarre, atlas de 192 celdas, colisiones y apuntado en ENet.
+- **Revisión visual** — Comparadas las vistas prerenderizadas y revisadas las poses en el vestíbulo.
+- **Pendiente** — Revisar el ajuste en una partida antes de ampliar las animaciones.
+
+[Captura del juego](devlog/agarre-07.png)
+
 ## 0.7.0-art.1 · Un superviviente en ocho direcciones · 2026-12-17 · Piloto jugable
 
 El superviviente camina y apunta con sprites prerenderizados desde Blender. La chaqueta oliva y la mochila parda se leen bajo las luces del vestíbulo.

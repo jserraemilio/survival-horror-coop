@@ -1,12 +1,12 @@
 """Build the editable survivor from the pinned MPFB and Quaternius source files."""
 
 import argparse
-from math import cos, pi
+from math import atan2, cos, pi, sqrt
 from pathlib import Path
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
@@ -179,8 +179,6 @@ def dress(rig, human, assets):
         attach(strap, rig, "spine_03")
         clasp = rounded("Shoulder clasp", (x,-.157,1.304), (.038,.012,.024), metal,.004)
         attach(clasp, rig, "spine_03")
-        pocket = rounded("Cargo pocket", (side*.213,-.032,.689), (.053,.105,.136), trousers,.019)
-        attach(pocket, rig, "thigh_l" if side > 0 else "thigh_r")
     return shoes
 
 
@@ -229,6 +227,45 @@ def make_retarget_map(source, rig):
     return mapping
 
 
+def pose_orientation(bone, goal):
+    parent = bone.parent
+    local_rest = parent.bone.matrix_local.inverted() @ bone.bone.matrix_local
+    rest_in_pose = (parent.matrix @ local_rest).to_quaternion()
+    bone.rotation_quaternion = rest_in_pose.inverted() @ goal
+    bpy.context.view_layer.update()
+
+
+def narrow_stance(rig, width, depth):
+    bones = rig.pose.bones
+    center = (bones["foot_l"].head + bones["foot_r"].head) / 2
+    for side in ("l", "r"):
+        thigh, calf, foot = (bones[f"{joint}_{side}"] for joint in ("thigh", "calf", "foot"))
+        hip = thigh.head.copy()
+        knee = calf.head.copy()
+        ankle = foot.head.copy()
+        ankle.x = center.x + (ankle.x - center.x) * width
+        ankle.y = center.y + (ankle.y - center.y) * depth
+
+        # Solve the two bone lengths in the original knee's bend plane.
+        reach = ankle - hip
+        axis = reach.normalized()
+        bend = knee - hip
+        bend = (bend - axis * bend.dot(axis)).normalized()
+        distance = min(reach.length, thigh.length + calf.length - .0001)
+        along = (thigh.length**2 - calf.length**2 + distance**2) / (2 * distance)
+        offset = sqrt(max(0, thigh.length**2 - along**2))
+        knee_goal = hip + axis * along + bend * offset
+
+        foot_forward = foot.tail - foot.head
+        toe_angle = atan2(foot_forward.x, -foot_forward.y)
+        foot_goal = Quaternion((0, 0, 1), -toe_angle * .32) @ foot.matrix.to_quaternion()
+        pose_orientation(thigh, (thigh.tail - hip).rotation_difference(knee_goal - hip)
+                         @ thigh.matrix.to_quaternion())
+        pose_orientation(calf, (calf.tail - calf.head).rotation_difference(ankle - calf.head)
+                         @ calf.matrix.to_quaternion())
+        pose_orientation(foot, foot_goal)
+
+
 def bake(rig, source, shoes):
     scene = bpy.context.scene
     action_by_name = {original: bpy.data.actions[original] for original, _ in CLIPS.values()}
@@ -256,12 +293,11 @@ def bake(rig, source, shoes):
                 orientation = donor.matrix.to_quaternion()
                 if clip == "aim_walk" and target.name.startswith(UPPER):
                     orientation = upper_pose[name]
-                goal = orientation @ correction
-                parent = target.parent
-                local_rest = parent.bone.matrix_local.inverted() @ target.bone.matrix_local
-                rest_in_pose = (parent.matrix @ local_rest).to_quaternion()
-                target.rotation_quaternion = rest_in_pose.inverted() @ goal
-                bpy.context.view_layer.update()
+                pose_orientation(target, orientation @ correction)
+            if clip == "idle":
+                narrow_stance(rig, .59, .54)
+            elif clip == "aim":
+                narrow_stance(rig, .72, .70)
             depsgraph = bpy.context.evaluated_depsgraph_get()
             mesh = shoes.evaluated_get(depsgraph)
             floor = min((mesh.matrix_world @ v.co).z for v in mesh.data.vertices)
@@ -283,10 +319,21 @@ def bake(rig, source, shoes):
 def build_weapon(rig):
     steel = worn_material("Dull gunmetal", (.13,.142,.146), (.32,.35,.36), scale=12)
     polymer = worn_material("Charcoal grip", (.077,.08,.08), (.21,.21,.205), scale=14)
-    # Position verified against the baked firing stance and rotated only by the sprite root.
-    attach(rounded("Pistol upper", (-.062,-.624,1.299), (.034,.182,.042), steel,.006), rig, "hand_r")
-    attach(rounded("Pistol grip", (-.062,-.572,1.254), (.031,.071,.085), polymer,.007), rig, "hand_r")
-    attach(rounded("Pistol sight", (-.062,-.676,1.326), (.018,.019,.012), steel,.003), rig, "hand_r")
+    # The curled middle and ring fingers define the space occupied by the grip.
+    bones = rig.pose.bones
+    middle = bones["middle_01_r"].head.lerp(bones["middle_01_r"].tail, .55)
+    ring = bones["ring_01_r"].head.lerp(bones["ring_01_r"].tail, .55)
+    grip_center = rig.matrix_world @ middle.lerp(ring, .52)
+    grip = rounded("Pistol grip", grip_center, (.032,.052,.082), polymer,.006)
+    grip.rotation_euler.x = .18
+    bpy.context.view_layer.update()
+    attach(grip, rig, "hand_r")
+    slide = rounded("Pistol upper", grip_center + Vector((0,-.041,.051)),
+                    (.034,.164,.037), steel,.005)
+    attach(slide, rig, "hand_r")
+    sight = rounded("Pistol sight", grip_center + Vector((0,-.106,.073)),
+                    (.013,.018,.010), steel,.003)
+    attach(sight, rig, "hand_r")
 
 
 def main():
