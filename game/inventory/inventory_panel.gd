@@ -13,6 +13,7 @@ const ACTIONS := {"use": "Utilizar", "equip": "Equipar", "examine": "Examinar",
 
 var combat: Node
 var options: CanvasLayer
+var available := true
 var selected := 0
 var held := 0
 var rotated := false
@@ -99,8 +100,15 @@ func _layout() -> void:
 func blocks_game() -> bool:
 	return visible or Engine.get_physics_frames() <= blocked_until
 
+func set_available(value: bool) -> void:
+	if available == value:
+		return
+	available = value
+	if not available and visible:
+		toggle()
+
 func toggle() -> void:
-	if not visible and options.panel.visible:
+	if not visible and (not available or not combat.is_active() or options.panel.visible):
 		return
 	blocked_until = Engine.get_physics_frames() + 1
 	visible = not visible

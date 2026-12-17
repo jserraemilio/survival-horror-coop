@@ -2,7 +2,7 @@ extends CharacterBody2D
 
 enum State { IDLE, INVESTIGATE, CHASE, WINDUP, SWING, RECOVERY, DEAD }
 
-signal damaged_player(actor: CharacterBody2D)
+signal damaged_player(actor: CharacterBody2D, amount: int)
 signal attack_prepared(at: Vector2)
 signal attack_swung(at: Vector2)
 
@@ -140,7 +140,7 @@ func _line_clear(actor: CharacterBody2D) -> bool:
 	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
 func can_see(actor: CharacterBody2D) -> bool:
-	return actor.get_node("Combat").health > 0 and position.distance_to(actor.position) <= detection_range and _line_clear(actor)
+	return actor.get_node("Combat").is_active() and position.distance_to(actor.position) <= detection_range and _line_clear(actor)
 
 func step(delta: float, players: Array) -> void:
 	if state == State.DEAD:
@@ -226,7 +226,7 @@ func _step_attack(delta: float, players: Array) -> void:
 func _try_hit(players: Array) -> void:
 	var victim: CharacterBody2D
 	for actor in players:
-		if not is_instance_valid(actor) or actor.get_node("Combat").health <= 0:
+		if not is_instance_valid(actor) or not actor.get_node("Combat").is_active():
 			continue
 		var offset: Vector2 = actor.position - position
 		if offset.length() <= attack_range and facing.dot(offset.normalized()) >= 0.50 and _line_clear(actor):
@@ -234,10 +234,8 @@ func _try_hit(players: Array) -> void:
 				victim = actor
 	if victim == null:
 		return
-	var combat = victim.get_node("Combat")
-	combat.health = maxi(0, combat.health - attack_damage)
 	landed = true
-	damaged_player.emit(victim)
+	damaged_player.emit(victim, attack_damage)
 
 func accept_snapshot(at: Vector2, hp: int, pose: int, direction: Vector2, phase: float) -> void:
 	replica_target = at

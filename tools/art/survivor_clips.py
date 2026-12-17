@@ -23,4 +23,7 @@ CLIPS = {
     "interact": Clip("Interact", 5, 15.0),
     "pickup": Clip("PickUp_Table", 6, 16.0),
     "death": Clip("Death01", 10, 9.0),
+    "down": Clip("Fixing_Kneeling", 7, 13.0),
+    "aid": Clip("Fixing_Kneeling", 11, 12.0),
+    "down_death": Clip("Death01", 8, 12.0),
 }

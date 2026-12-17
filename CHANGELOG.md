@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.9.0 · Cuarenta segundos para rescatar · 2026-12-17 · Jugable
+
+El compañero incapacitado puede volver con un cuarto de vida tras mantener E tres segundos. Las nuevas poses y la barra muestran el rescate en ambas vistas.
+
+- **Decisión** — El anfitrión resuelve daño y plazo antes de completar la reanimación. La derrota exige un reinicio manual.
+- **Pruebas automáticas** — Verificados impactos en el último instante, reconexión y reinicio ENet.
+- **Revisión visual** — Revisadas las poses y la derrota en solitario y dos ventanas.
+- **Pendiente** — Valorar el margen de rescate durante un recorrido cooperativo.
+
+[Captura del juego](devlog/reanimacion-09.png)
+
 ## 0.8.0 · El civil infectado · 2026-12-17 · Jugable
 
 El infectado arrastra los pies, levanta un brazo antes del zarpazo y cae al recibir daño letal. Siete animaciones usan ocho vistas de Blender.

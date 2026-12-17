@@ -6,7 +6,8 @@ var mute: CheckButton
 var status: Label
 
 func _ready() -> void:
-	for arg in OS.get_cmdline_user_args():
+	var args := PackedStringArray() if get_tree().has_meta("returned_to_menu") else OS.get_cmdline_user_args()
+	for arg in args:
 		if arg in ["--host", "--local-host", "--local-client"] or arg.begins_with("--join="):
 			get_tree().change_scene_to_file.call_deferred(HALL)
 			return

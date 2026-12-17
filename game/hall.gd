@@ -5,6 +5,7 @@ const HALO := preload("res://art/halo.png")
 const ENEMY := preload("res://game/enemy.tscn")
 const BACK_ROOM := preload("res://game/back_room.gd")
 const OPTIONS := preload("res://game/options.gd")
+const DEFEAT_SCREEN := preload("res://game/defeat_screen.gd")
 const NAVIGATION := preload("res://game/hall_navigation.gd")
 const COMBAT_FEEDBACK := preload("res://game/combat_feedback.gd")
 const SCENE_ITEMS := preload("res://game/inventory/scene_items.gd")
@@ -29,6 +30,8 @@ var scene_items := SCENE_ITEMS.new()
 var inventory_panel := INVENTORY_PANEL.new()
 var notice := ""
 var notice_left := 0.0
+var defeat_screen := DEFEAT_SCREEN.new()
+@onready var session := $Session
 
 @onready var door := $Objects/Door
 
@@ -105,9 +108,13 @@ func _ready() -> void:
 	inventory_panel.operation.connect($Session.inventory_operation)
 	inventory_layer.add_child(inventory_panel)
 	options.set_restart_available($Session.can_restart())
+	add_child(defeat_screen)
+	defeat_screen.restart_requested.connect($Session.request_restart)
+	defeat_screen.menu_requested.connect($Session.return_to_menu)
 
 func blocks_world_input() -> bool:
-	return inventory_panel.blocks_game() or $Options.panel.visible
+	return inventory_panel.blocks_game() or $Options.panel.visible \
+			or session.survival.defeat != EncounterSurvival.Defeat.NONE
 
 func show_notice(message: String) -> void:
 	notice = message
@@ -143,16 +150,49 @@ func _process(delta: float) -> void:
 	for i in flames.size():
 		var t := elapsed * 6 + i * 1.8
 		flames[i].energy = flames[i].get_meta("base") + 0.045 * sin(t) + 0.023 * sin(2.7 * t)
+	var defeated: bool = session.survival.defeat != EncounterSurvival.Defeat.NONE
+	var combat: PlayerCombat = local_player.combat
+	var companion: SurvivorPlayer = session.companion_of(local_player)
+	if is_instance_valid(session.local_mark):
+		var low: bool = combat.life_state == PlayerCombat.Life.INCAPACITATED or local_player.aid_progress >= 0.0
+		session.local_mark.position.y = 31.0 if low else 0.0
+		session.local_mark.visible = combat.life_state != PlayerCombat.Life.DEAD
+	if defeated and not defeat_screen.panel.visible:
+		$Options.panel.hide()
+	$Options.set_process_unhandled_key_input(not defeated)
+	inventory_panel.set_available(combat.is_active() and not defeated)
+	defeat_screen.present(session.survival.defeat, session.can_restart())
+
 	var pickup := 0
 	var prompt := ""
+	var status := ""
+	var progress := -1.0
 	notice_left = maxf(0.0, notice_left - delta)
-	if not blocks_world_input() and local_player.get_node("Combat").health > 0:
-		pickup = scene_items.nearest(local_player)
-		prompt = scene_items.prompt(pickup) if pickup != 0 else door.prompt(local_player)
+	if not defeated:
+		if combat.life_state == PlayerCombat.Life.INCAPACITATED:
+			status = "INCAPACITADO   ·   %d s para el rescate" % ceili(combat.rescue_left)
+			if is_instance_valid(companion) and companion.aid_progress >= 0.0:
+				prompt = "Tu compañero te está reanimando"
+				progress = companion.aid_progress
+		elif is_instance_valid(companion) and companion.combat.life_state == PlayerCombat.Life.INCAPACITATED:
+			status = "Compañero incapacitado   ·   %d s" % ceili(companion.combat.rescue_left)
+
+		if combat.is_active() and not blocks_world_input():
+			if local_player.aid_progress >= 0.0:
+				prompt = "Reanimando   ·   Suelta E para cancelar"
+				progress = local_player.aid_progress
+			elif session.survival.can_revive(local_player, companion):
+				prompt = "[E]   Mantén para reanimar"
+			else:
+				pickup = scene_items.nearest(local_player)
+				prompt = scene_items.prompt(pickup) if pickup != 0 else door.prompt(local_player)
+
 	scene_items.highlight(pickup)
 	$Overlay/Prompt.text = prompt
-	$Overlay/Notice.text = notice if notice_left > 0.0 and not blocks_world_input() else ""
-	var combat = local_player.get_node("Combat")
+	$Overlay/RescueStatus.text = status
+	$Overlay/ReviveProgress.visible = progress >= 0.0
+	$Overlay/ReviveProgress.value = maxf(progress, 0.0)
+	$Overlay/Notice.text = notice if notice_left > 0.0 and not blocks_world_input() and status.is_empty() else ""
 	var weapon := "%d / %d" % [combat.magazine, combat.reserve]
 	if combat.inventory.equipped == 0:
 		weapon = "SIN ARMA"
@@ -164,8 +204,8 @@ func _process(delta: float) -> void:
 	# Keep the landing readable when standing behind the closed leaf.
 	door.get_node("Leaf").modulate.a = 0.42 if local_player.position.y < -160 else 1.0
 
-func _on_player_damaged(actor: CharacterBody2D) -> void:
-	$Session.actor_damaged(actor)
+func _on_player_damaged(actor: CharacterBody2D, amount: int) -> void:
+	$Session.actor_damaged(actor, amount)
 
 func feedback(at: Vector2, kind: String, direction := Vector2.RIGHT) -> void:
 	var point := at

@@ -66,6 +66,14 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 - [x] Indicador de ataque configurable por jugador y ajuste del apuntado al fotograma visible con la misma colisión física.
 - [ ] Valorar en partida la anticipación por animación y reservar el ajuste de dificultad para el recorrido jugable completo.
 
+## Implementado · 0.9.0
+
+- [x] Estados activo, incapacitado y muerto, con poses específicas y temporizador de rescate.
+- [x] Reanimación al mantener E. El anfitrión decide alcance, duración, salud recuperada e interrupciones.
+- [x] El plazo continúa durante la desconexión del invitado. La vuelta conserva vida, inventario y estado.
+- [x] Derrota en solitario y cooperativo, con reinicio manual y salida al menú.
+- [ ] Evaluar el plazo y la exposición del compañero durante un recorrido cooperativo completo.
+
 ## Siguiente prueba propuesta
 
 El menú de opciones permite reiniciar el encuentro en solitario o desde la ventana del anfitrión en cooperativo. La acción restaura la escena y conserva la conexión y el audio local.

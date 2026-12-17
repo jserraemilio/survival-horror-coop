@@ -8,13 +8,14 @@ const SECOND := Vector2(56, -6)
 const SECOND_FACING := Vector2(-1, -0.35)
 
 var hall
-var local
-var other
+var local: SurvivorPlayer
+var other: SurvivorPlayer
 var peer: ENetMultiplayerPeer
 var guest_id := 0
 var hosting := false
 var joined := false
 var has_snapshot := false
+var has_life_snapshot := false
 var retry := false
 var guest_motion := Vector2.ZERO
 var guest_aim := Vector2.LEFT
@@ -34,16 +35,23 @@ const CATALOG := preload("res://game/inventory/item_catalog.gd")
 
 var guest_inventory: Array = []
 var guest_health := -1
+var absent_guest: SurvivorPlayer
+var coop_started := false
+var local_holds_rescue := false
+var guest_holds_rescue := false
 var sent_inventory_revision := -1
 var sent_scene_revision := -1
 var sent_locked := true
 var inventory_synced := false
 var partner_armed := true
+var local_mark: Polygon2D
+
+@onready var survival: EncounterSurvival = $Survival
 
 
 func start(room: Node2D) -> void:
 	hall = room
-	var args := OS.get_cmdline_user_args()
+	var args := PackedStringArray() if get_tree().has_meta("returned_to_menu") else OS.get_cmdline_user_args()
 	var pair := "--local-host" in args or "--local-client" in args
 	hosting = "--host" in args or "--local-host" in args
 	var address := LOOPBACK if "--local-client" in args else ""
@@ -102,13 +110,13 @@ func _tile_window() -> void:
 
 
 func _mark_local() -> void:
-	var mark := Polygon2D.new()
-	mark.polygon = PackedVector2Array([Vector2(-4, -78), Vector2(4, -78), Vector2(0, -74)])
-	mark.color = Color("ffdb91") if hosting else Color("acdfff")
-	mark.material = CanvasItemMaterial.new()
-	mark.material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	local.add_child(mark)
-	hall.get_node("Overlay/Connection").modulate = mark.color
+	local_mark = Polygon2D.new()
+	local_mark.polygon = PackedVector2Array([Vector2(-4, -78), Vector2(4, -78), Vector2(0, -74)])
+	local_mark.color = Color("ffdb91") if hosting else Color("acdfff")
+	local_mark.material = CanvasItemMaterial.new()
+	local_mark.material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	local.add_child(local_mark)
+	hall.get_node("Overlay/Connection").modulate = local_mark.color
 
 
 func _status(message: String) -> void:
@@ -121,13 +129,18 @@ func _add_guest(id: int) -> void:
 	guest_motion = Vector2.ZERO
 	guest_aim = SECOND_FACING.normalized()
 	guest_aiming = false
+	guest_holds_rescue = false
 	last_guest_shot = 0
-	var spawn := SECOND if local.position.distance_to(SECOND) > 24 else START
-	other = hall.spawn_player(2, spawn, false)
-	if not guest_inventory.is_empty():
-		var combat = other.get_node("Combat")
-		combat.inventory.restore(guest_inventory)
-		combat.health = guest_health
+	if is_instance_valid(absent_guest):
+		other = absent_guest
+		absent_guest = null
+	else:
+		var spawn := SECOND if local.position.distance_to(SECOND) > 24 else START
+		other = hall.spawn_player(2, spawn, false)
+		if not guest_inventory.is_empty():
+			other.combat.inventory.restore(guest_inventory)
+			other.combat.health = guest_health
+	coop_started = true
 	sent_inventory_revision = -1
 	sent_scene_revision = -1
 	joined = true
@@ -137,12 +150,19 @@ func _add_guest(id: int) -> void:
 func _remove_guest(id: int) -> void:
 	if id != guest_id:
 		return
-	var combat = other.get_node("Combat")
+	var combat: PlayerCombat = other.combat
 	guest_inventory = combat.inventory.snapshot()
 	guest_health = combat.health
 	joined = false
 	guest_id = 0
-	other.queue_free()
+	guest_holds_rescue = false
+	if survival.rescuer == other:
+		survival.cancel()
+	if combat.life_state == PlayerCombat.Life.ACTIVE:
+		other.get_parent().remove_child(other)
+		other.queue_free()
+	else:
+		absent_guest = other
 	other = null
 	_status("1/2   ·   Esperando al invitado")
 
@@ -158,6 +178,7 @@ func _fail(reason: String) -> void:
 		return
 	joined = false
 	inventory_synced = false
+	has_life_snapshot = false
 	retry = true
 	if is_instance_valid(other):
 		other.queue_free()
@@ -181,6 +202,27 @@ func _notification(what: int) -> void:
 		if remote != null:
 			remote.peer_disconnect_now()
 
+func return_to_menu() -> void:
+	retry = true
+	set_physics_process(false)
+	local.set_physics_process(false)
+	if peer != null:
+		_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		joined = false
+		peer.close()
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	get_tree().set_meta("returned_to_menu", true)
+	get_tree().change_scene_to_file.call_deferred("res://game/menu.tscn")
+
+func companion_of(actor: SurvivorPlayer) -> SurvivorPlayer:
+	if actor == local:
+		return other if is_instance_valid(other) else absent_guest
+	return local
+
+func can_act(actor: SurvivorPlayer) -> bool:
+	return survival.defeat == EncounterSurvival.Defeat.NONE and actor.combat.is_active() \
+			and (peer == null or hosting or has_life_snapshot)
+
 func can_restart() -> bool:
 	return not retry and (peer == null or hosting)
 
@@ -189,6 +231,13 @@ func request_restart() -> void:
 		restart_pending = true
 
 func _reset_encounter() -> void:
+	survival.reset()
+	local_holds_rescue = false
+	guest_holds_rescue = false
+	if is_instance_valid(absent_guest):
+		absent_guest.get_parent().remove_child(absent_guest)
+		absent_guest.queue_free()
+		absent_guest = null
 	hall.reset_encounter()
 	var client := peer != null and not hosting
 	local.reset_encounter(SECOND if client else START, SECOND_FACING if client else Vector2.RIGHT)
@@ -200,6 +249,7 @@ func _reset_encounter() -> void:
 	guest_aiming = false
 	sent_aiming = false
 	has_snapshot = false
+	has_life_snapshot = false
 	next_shot_id = 0
 	last_guest_shot = 0
 	predicted_shots.clear()
@@ -213,37 +263,45 @@ func _reset_encounter() -> void:
 
 
 func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
-	var accepts_input: bool = not hall.blocks_world_input()
+	var focused := DisplayServer.get_name() == "headless" or get_window().has_focus()
+	var accepts_input: bool = can_act(local) and not hall.blocks_world_input()
+	var held := focused and accepts_input and motion.is_zero_approx() and Input.is_action_pressed("interact")
+	local_holds_rescue = held
 	if not accepts_input:
 		motion = Vector2.ZERO
 		aim = local.direction
 		light = false
 		use = false
-	var focused := DisplayServer.get_name() == "headless" or get_window().has_focus()
-	var armed: bool = local.get_node("Combat").inventory.equipped != 0
-	var aiming := accepts_input and focused and armed and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var weapon_controls := focused and accepts_input and local.aid_progress < 0.0 and local.combat.inventory.equipped != 0
+	var aiming := weapon_controls and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	local.visual_aiming = aiming
 	var shoot := aiming and Input.is_action_just_pressed("shoot")
-	var reload := accepts_input and focused and armed and Input.is_action_just_pressed("reload")
-	var pickup_id: int = hall.scene_items.nearest(local) if use else 0
+	var reload := weapon_controls and Input.is_action_just_pressed("reload")
+	var context_use := use and not survival.can_revive(local, companion_of(local))
+	var pickup_id: int = hall.scene_items.nearest(local) if context_use else 0
 	var shot_aim := Vector2.ZERO
 	if shoot:
 		shot_aim = local.aim_from_cursor(local.get_global_mouse_position())
 		shot_aim = aim if shot_aim.is_zero_approx() else shot_aim.normalized()
 	if peer == null or hosting:
-		local.apply_motion(motion * (local.get_node("Combat").aiming_speed if aiming else 1.0), aim, get_physics_process_delta_time())
-		_actions(local, light, use, pickup_id)
+		if survival.defeat == EncounterSurvival.Defeat.NONE:
+			local.apply_motion(motion * (local.combat.aiming_speed if aiming else 1.0), aim, get_physics_process_delta_time())
+		_actions(local, light, context_use, pickup_id)
 		_combat_action(local, shoot, reload, shot_aim)
 	elif joined:
-		local.face(aim)
-		_move.rpc_id(1, motion, aim, encounter)
-		if light or use:
-			_request.rpc_id(1, light, use and inventory_synced, pickup_id, hall.door.is_open, encounter)
+		if accepts_input and local.aid_progress < 0.0:
+			local.face(aim)
+		_move.rpc_id(1, motion, aim, encounter, held)
+		if light or context_use:
+			_request.rpc_id(1, light, context_use and inventory_synced, pickup_id, hall.door.is_open, encounter)
 		if shoot or reload or aiming != sent_aiming:
 			_send_guest_combat(aiming, shoot, reload, shot_aim)
 			sent_aiming = aiming
 
 func _send_guest_combat(aiming: bool, shoot: bool, reload: bool, shot_aim: Vector2) -> void:
+	if not can_act(local) or local.aid_progress >= 0.0:
+		_combat_input.rpc_id(1, false, false, false, Vector2.ZERO, encounter, 0)
+		return
 	var shot_id := 0
 	if shoot:
 		next_shot_id += 1
@@ -255,8 +313,10 @@ func _send_guest_combat(aiming: bool, shoot: bool, reload: bool, shot_aim: Vecto
 			_present_shot(local, local.global_position, local.direction)
 	_combat_input.rpc_id(1, aiming, shoot, reload, shot_aim, encounter, shot_id)
 
-func _combat_action(actor: CharacterBody2D, shoot: bool, reload: bool, shot_aim := Vector2.ZERO) -> String:
-	var c = actor.get_node("Combat")
+func _combat_action(actor: SurvivorPlayer, shoot: bool, reload: bool, shot_aim := Vector2.ZERO) -> String:
+	if not can_act(actor) or actor.aid_progress >= 0.0:
+		return ""
+	var c: PlayerCombat = actor.combat
 	if reload:
 		var was_reloading: bool = c.reload_left > 0.0
 		c.reload()
@@ -327,12 +387,12 @@ func _combat_input(aiming: bool, shoot: bool, reload: bool, aim: Vector2, round_
 		_guest_shot_result.rpc_id(guest_id, shot_id, result, other.direction, encounter)
 
 
-func _actions(actor: CharacterBody2D, light: bool, use: bool, pickup_id := 0) -> void:
-	if actor.get_node("Combat").health <= 0:
+func _actions(actor: SurvivorPlayer, light: bool, use: bool, pickup_id := 0) -> void:
+	if not can_act(actor) or actor.aid_progress >= 0.0:
 		return
 	if light:
 		actor.torch.visible = not actor.torch.visible
-	if use:
+	if use and not survival.can_revive(actor, companion_of(actor)):
 		var message: String
 		if pickup_id != 0:
 			var row: Dictionary = hall.scene_items.rows.get(pickup_id, {})
@@ -347,11 +407,23 @@ func _actions(actor: CharacterBody2D, light: bool, use: bool, pickup_id := 0) ->
 				_present_actor_action(actor, SurvivorAnimation.Action.INTERACT, hall.door.position - actor.position)
 		_send_notice(actor, message)
 
-func actor_damaged(actor: CharacterBody2D) -> void:
-	var kind := SurvivorAnimation.Action.HURT
-	if actor.get_node("Combat").health <= 0:
-		kind = SurvivorAnimation.Action.DEATH
-	_present_actor_action(actor, kind, actor.direction)
+func actor_damaged(actor: SurvivorPlayer, amount := 0) -> void:
+	if (peer != null and not hosting) or survival.defeat != EncounterSurvival.Defeat.NONE \
+			or actor.combat.life_state != PlayerCombat.Life.ACTIVE:
+		return
+	actor.combat.health = maxi(0, actor.combat.health - amount)
+	survival.on_damage(actor, companion_of(actor), coop_started)
+	match actor.combat.life_state:
+		PlayerCombat.Life.ACTIVE:
+			_present_actor_action(actor, SurvivorAnimation.Action.HURT, actor.direction)
+		PlayerCombat.Life.DEAD:
+			_present_actor_action(actor, SurvivorAnimation.Action.DEATH, actor.direction)
+		_:
+			actor.update_pose(Vector2.ZERO)
+	if survival.defeat != EncounterSurvival.Defeat.NONE:
+		local.velocity = Vector2.ZERO
+		if is_instance_valid(other):
+			other.velocity = Vector2.ZERO
 	broadcast_feedback(actor.position, "damage")
 
 func _present_actor_action(actor: CharacterBody2D, kind: SurvivorAnimation.Action, facing: Vector2) -> void:
@@ -395,11 +467,11 @@ func _inventory_request(verb: String, id: int, cell: Vector2i, rotated: bool,
 	if hosting and joined and multiplayer.get_remote_sender_id() == guest_id and round_id == encounter:
 		_apply_inventory(other, verb, id, cell, rotated, value, revision)
 
-func _apply_inventory(actor: CharacterBody2D, verb: String, id: int, cell: Vector2i,
+func _apply_inventory(actor: SurvivorPlayer, verb: String, id: int, cell: Vector2i,
 		rotated: bool, value: int, revision: int) -> void:
 	var combat = actor.get_node("Combat")
 	var model = combat.inventory
-	if combat.health <= 0:
+	if not can_act(actor) or actor.aid_progress >= 0.0:
 		_send_notice(actor, "El personaje no puede usar el inventario.")
 		return
 	if revision != model.revision:
@@ -474,12 +546,13 @@ func _inventory_state(data: Array, ground: Array, scene_changed: bool, locked: b
 
 # Motion is replaceable. Discrete actions must arrive once and in order.
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _move(motion: Vector2, aim: Vector2, round_id: int) -> void:
+func _move(motion: Vector2, aim: Vector2, round_id: int, held := false) -> void:
 	if not hosting or multiplayer.get_remote_sender_id() != guest_id or round_id != encounter:
 		return
 	if motion.is_finite() and aim.is_finite():
 		guest_motion = motion.limit_length()
 		guest_aim = aim.normalized()
+		guest_holds_rescue = held and guest_motion.is_zero_approx()
 		input_age = 0.0
 
 
@@ -497,12 +570,7 @@ func _physics_process(delta: float) -> void:
 		_reset_encounter()
 		hall.get_node("Options").panel.hide()
 	if peer == null or hosting:
-		_tick_combat(local, delta)
-		var players: Array = [local]
-		if joined and is_instance_valid(other):
-			_tick_combat(other, delta)
-			players.append(other)
-		hall.enemy.step(delta, players)
+		_tick_authority(delta)
 	if not joined:
 		if peer != null and not hosting:
 			connecting_time += delta
@@ -510,24 +578,46 @@ func _physics_process(delta: float) -> void:
 				_fail("Sin respuesta del anfitrión")
 		return
 	if hosting:
-		input_age += delta
-		if input_age > 0.25:
-			guest_motion = Vector2.ZERO
-		var a = local.get_node("Combat")
-		var b = other.get_node("Combat")
-		var slow: bool = guest_aiming and b.inventory.equipped != 0
-		other.visual_aiming = slow
-		other.apply_motion(guest_motion * (b.aiming_speed if slow else 1.0), guest_aim, delta)
+		var a: PlayerCombat = local.combat
+		var b: PlayerCombat = other.combat
 		_sync_inventory(b.inventory)
 		_state.rpc_id(guest_id, local.position, local.direction, local.torch.visible,
-				other.position, other.torch.visible, hall.door.is_open, local.visual_aiming, encounter)
+				other.position, other.direction, other.torch.visible, hall.door.is_open, local.visual_aiming, encounter)
 		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, hall.enemy.state,
-				hall.enemy.facing, hall.enemy.visual_phase(), a.health, a.inventory.equipped != 0, a.reload_progress(),
-				b.health, b.reload_left, b.reload_progress(), b.cooldown, encounter)
+				hall.enemy.facing, hall.enemy.visual_phase(), a.life_snapshot(), a.inventory.equipped != 0, a.reload_progress(),
+				b.life_snapshot(), b.reload_left, b.reload_progress(), b.cooldown,
+				local.aid_progress, other.aid_progress, survival.defeat, encounter)
 	elif has_snapshot:
 		local.follow_snapshot(delta)
 		other.follow_snapshot(delta)
 		hall.enemy.follow_snapshot(delta)
+
+func _tick_authority(delta: float) -> void:
+	var companion := companion_of(local)
+	if survival.defeat == EncounterSurvival.Defeat.NONE:
+		_tick_combat(local, delta)
+		var players: Array = [local]
+		if joined and is_instance_valid(other):
+			_tick_combat(other, delta)
+			players.append(other)
+		# Damage is settled before rescue. A hit on the completion tick interrupts it.
+		hall.enemy.step(delta, players)
+
+	if joined and is_instance_valid(other):
+		input_age += delta
+		if input_age > 0.25:
+			guest_motion = Vector2.ZERO
+			guest_holds_rescue = false
+		if survival.defeat == EncounterSurvival.Defeat.NONE:
+			var slow := guest_aiming and other.aid_progress < 0.0 and other.combat.inventory.equipped != 0 and can_act(other)
+			other.visual_aiming = slow
+			other.apply_motion(guest_motion * (other.combat.aiming_speed if slow else 1.0), guest_aim, delta)
+	survival.advance(delta, local, companion, local_holds_rescue, joined and guest_holds_rescue)
+	for actor in [local, companion]:
+		if not is_instance_valid(actor):
+			continue
+		if survival.defeat != EncounterSurvival.Defeat.NONE or not actor.combat.is_active():
+			actor.update_pose(Vector2.ZERO)
 
 func _tick_combat(actor: CharacterBody2D, delta: float) -> void:
 	var combat = actor.get_node("Combat")
@@ -538,26 +628,32 @@ func _tick_combat(actor: CharacterBody2D, delta: float) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _combat_state(enemy_pos: Vector2, enemy_hp: int, pose: int, facing: Vector2, phase: float,
-		host_hp: int, host_armed: bool, host_reload: float, guest_hp: int, reloading: float,
-		guest_reload: float, cooldown: float, round_id: int) -> void:
+		host_life: PackedFloat32Array, host_armed: bool, host_reload: float, guest_life: PackedFloat32Array,
+		reloading: float, guest_reload: float, cooldown: float, host_aid: float, guest_aid: float,
+		outcome: int, round_id: int) -> void:
 	if joined and not hosting and round_id == encounter:
 		hall.enemy.accept_snapshot(enemy_pos, enemy_hp, pose, facing, phase)
-		other.get_node("Combat").health = host_hp
+		other.combat.apply_life_snapshot(host_life)
+		local.combat.apply_life_snapshot(guest_life)
+		has_life_snapshot = true
+		other.aid_progress = host_aid
+		local.aid_progress = guest_aid
+		survival.defeat = outcome as EncounterSurvival.Defeat
 		partner_armed = host_armed
 		other.replica_armed = host_armed
 		other.replica_reload = host_reload
 		other.replicated_combat = true
 		local.replica_reload = guest_reload
 		local.replicated_combat = true
-		var c = local.get_node("Combat")
-		c.health = guest_hp
+		var c: PlayerCombat = local.combat
 		c.reload_left = reloading
 		c.cooldown = cooldown
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _state(host_pos: Vector2, host_aim: Vector2, host_light: bool,
-		guest_pos: Vector2, guest_light: bool, opened: bool, host_aiming: bool, round_id: int) -> void:
+		guest_pos: Vector2, guest_direction: Vector2, guest_light: bool, opened: bool,
+		host_aiming: bool, round_id: int) -> void:
 	if hosting or not joined or round_id < encounter:
 		return
 	_accept_encounter(round_id)
@@ -569,6 +665,8 @@ func _state(host_pos: Vector2, host_aim: Vector2, host_light: bool,
 			actor.reset_physics_interpolation()
 		has_snapshot = true
 	other.face(host_aim)
+	if not local.combat.is_active() or local.aid_progress >= 0.0:
+		local.face(guest_direction)
 	other.visual_aiming = host_aiming
 	other.torch.visible = host_light
 	local.torch.visible = guest_light

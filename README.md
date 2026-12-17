@@ -38,6 +38,8 @@ El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen com
 
 Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. La puerta vuelve a estar cerrada con llave. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen, el silencio y el ajuste del indicador de cada ventana.
 
+En cooperativo, acércate a un compañero incapacitado y mantén **E** durante 3 s. El plazo inicial es 40 s. Soltar la tecla, moverte o recibir un golpe cancela la acción. La reanimación devuelve un 25 % de vida. En caso de derrota, puedes volver al menú o reiniciar desde la ventana del anfitrión. Los ajustes del rescate están en **Hall → Session → Survival** en Godot.
+
 Para valorar la animación del infectado, desactiva **Indicador de ataque** en Escape y acércate hasta que levante un brazo. Puedes apartarte con WASD. El ajuste es local a la ventana y el sonido de aviso sigue activo.
 
 La linterna y la pose siguen al cursor. Si el cursor está sobre la criatura, el disparo comprueba su posición en el suelo. La puerta y los muebles siguen bloqueando la trayectoria. El retroceso se ve en el personaje y el impacto confirmado tiene su propio destello y sonido. El invitado recibe el efecto del disparo de inmediato cuando su último estado indica que puede disparar. El anfitrión confirma la munición y el daño.
@@ -87,6 +89,8 @@ Tras importar los recursos, ejecuta las pruebas desde la misma terminal. Comprue
 & $godot --path . --headless --fixed-fps 60 --script res://tests/inventory.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/survivor.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/creature.gd
+& $godot --path . --headless --fixed-fps 60 --script res://tests/rescue.gd
+& $godot --path . --headless --script res://tests/network_rescue.gd -- --local-host --port=27934
 & $godot --path . --headless --script res://tests/network_combat.gd -- --local-host --port=27932
 & $godot --path . --headless --script res://tests/network_inventory.gd -- --local-host --port=27933
 # Dos procesos ENet. El anfitrión inicia y verifica dos conexiones sucesivas.

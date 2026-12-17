@@ -19,6 +19,7 @@ var action_armed := false
 var elapsed := 0.0
 var moving := false
 var reload_progress := -1.0
+var recovery_interrupted := false
 
 func reset_pose() -> void:
 	heading = -1
@@ -27,6 +28,7 @@ func reset_pose() -> void:
 	elapsed = 0.0
 	moving = false
 	reload_progress = -1.0
+	recovery_interrupted = false
 	stop()
 
 func _process(delta: float) -> void:
@@ -83,6 +85,39 @@ func update_pose(travel: Vector2, facing: Vector2, armed: bool, aiming: bool,
 		stride = 0.0
 		if animation != pose or not is_playing():
 			play(pose)
+
+func show_survival_pose(state: PlayerCombat.Life, age: float, from_down: bool,
+		aid: float, facing: Vector2, moving_now: bool) -> bool:
+	var sector := _sector(facing)
+	if state == PlayerCombat.Life.DEAD and not from_down:
+		return false
+	if state != PlayerCombat.Life.ACTIVE:
+		recovery_interrupted = false
+		action = Action.NONE
+		reload_progress = -1.0
+		var falling := state == PlayerCombat.Life.DEAD
+		var pose := _variant("down_death" if falling else "down", sector)
+		var frames := sprite_frames.get_frame_count(pose)
+		_show_frame(pose, mini(floori(age * sprite_frames.get_animation_speed(pose)), frames - 1))
+		return true
+	if aid >= 0.0:
+		action = Action.NONE
+		reload_progress = -1.0
+		var pose := _variant("aid", sector)
+		var frames := sprite_frames.get_frame_count(pose)
+		# Enter the kneel quickly, then work close to the companion.
+		var sample := remap(aid, 0.0, 0.16, 0.0, 4.0) if aid < 0.16 else remap(aid, 0.16, 1.0, 4.0, float(frames))
+		_show_frame(pose, clampi(floori(sample), 0, frames - 1))
+		return true
+	if from_down:
+		recovery_interrupted = recovery_interrupted or moving_now or action >= Action.SHOOT or reload_progress >= 0.0
+		if not recovery_interrupted:
+			var pose := _variant("down", sector)
+			var frame := sprite_frames.get_frame_count(pose) - 1 - floori(age * 14.0)
+			if frame >= 0:
+				_show_frame(pose, frame)
+				return true
+	return false
 
 func muzzle(facing: Vector2) -> Vector2:
 	var clip := _variant("shoot_walk" if moving else "shoot", _sector(facing))

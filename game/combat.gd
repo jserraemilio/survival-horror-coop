@@ -1,4 +1,7 @@
+class_name PlayerCombat
 extends Node
+
+enum Life { ACTIVE, INCAPACITATED, DEAD }
 
 const INVENTORY := preload("res://game/inventory/inventory_model.gd")
 
@@ -17,6 +20,10 @@ const INVENTORY := preload("res://game/inventory/inventory_model.gd")
 
 var inventory := INVENTORY.new()
 var health := 100
+var life_state := Life.ACTIVE
+var life_age := 2.0
+var rescue_left := 0.0
+var from_down := false
 var cooldown := 0.0
 var reload_left := 0.0
 var magazine: int:
@@ -31,6 +38,10 @@ func _ready() -> void:
 
 func reset() -> void:
 	health = max_health
+	life_state = Life.ACTIVE
+	life_age = 2.0
+	rescue_left = 0.0
+	from_down = false
 	cooldown = 0.0
 	reload_left = 0.0
 	inventory = INVENTORY.new(Vector2i(inventory_columns, inventory_rows))
@@ -39,16 +50,29 @@ func reset() -> void:
 		inventory.equip(inventory.entries[0].id)
 	inventory.add("ammo", reserve_start)
 
+func is_active() -> bool:
+	return life_state == Life.ACTIVE and health > 0
+
+func life_snapshot() -> PackedFloat32Array:
+	return PackedFloat32Array([health, life_state, life_age, rescue_left, float(from_down)])
+
+func apply_life_snapshot(data: PackedFloat32Array) -> void:
+	health = int(data[0])
+	life_state = int(data[1]) as Life
+	life_age = data[2]
+	rescue_left = data[3]
+	from_down = data[4] > 0.5
+
 func tick(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
 	if reload_left > 0.0:
 		reload_left = maxf(0.0, reload_left - delta)
-		if reload_left == 0.0 and inventory.equipped != 0 and health > 0:
+		if reload_left == 0.0 and inventory.equipped != 0 and is_active():
 			var amount := inventory.consume("ammo", magazine_size - magazine)
 			inventory.set_magazine(magazine + amount)
 
 func reload() -> void:
-	if inventory.equipped != 0 and reload_left <= 0.0 and magazine < magazine_size and reserve > 0 and health > 0:
+	if inventory.equipped != 0 and reload_left <= 0.0 and magazine < magazine_size and reserve > 0 and is_active():
 		reload_left = reload_time
 
 func reload_progress() -> float:
@@ -57,7 +81,7 @@ func reload_progress() -> float:
 	return clampf(1.0 - reload_left / maxf(reload_time, 0.001), 0.0, 1.0)
 
 func can_fire() -> bool:
-	return health > 0 and cooldown <= 0.0 and reload_left <= 0.0 and magazine > 0
+	return is_active() and cooldown <= 0.0 and reload_left <= 0.0 and magazine > 0
 
 func fire() -> bool:
 	if not can_fire():
@@ -68,7 +92,7 @@ func fire() -> bool:
 
 func heal(id: int) -> bool:
 	var entry := inventory.item(id)
-	if entry.get("kind") != "medkit" or health <= 0 or health >= max_health:
+	if entry.get("kind") != "medkit" or not is_active() or health >= max_health:
 		return false
 	inventory.remove(id, 1)
 	health = mini(max_health, health + medkit_heal)

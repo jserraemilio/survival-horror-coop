@@ -25,7 +25,7 @@ func run() -> void:
 	var body: AnimatedSprite2D = actor.body
 	var bank := body.sprite_frames
 	var names := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
-	check(bank.get_animation_names().size() == 144, "Ocho direcciones para las 18 variantes")
+	check(bank.get_animation_names().size() == 168, "Ocho direcciones para las 21 variantes")
 	actor.replica_armed = false
 	var correct := true
 	for i in names.size():

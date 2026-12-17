@@ -8,15 +8,23 @@ La referencia de ritmo es Resident Evil. Queremos que cada desplazamiento tenga 
 
 ## Qué se puede jugar ahora
 
-Una o dos personas pueden recorrer el vestíbulo, dirigir su haz independientemente del movimiento, apagar la linterna, rodear los muebles y cruzar una puerta compartida. Cada una tiene su propia cámara. La acción contextual depende de la distancia y comprueba que ningún jugador ocupe el umbral antes de cerrar. El rellano permite volver a entrar. No hay condición de victoria ni derrota.
+Una o dos personas pueden recorrer el vestíbulo, dirigir su haz independientemente del movimiento, apagar la linterna, rodear los muebles y cruzar una puerta compartida. Cada una tiene su propia cámara. La acción contextual depende de la distancia y comprueba que ningún jugador ocupe el umbral antes de cerrar. El rellano permite volver a entrar. El prototipo tiene condiciones de derrota. La victoria sigue por definir.
 
-El primer encuentro añade una pistola, munición limitada y una criatura lenta con visión, oído y ataque cercano. El jugador apunta manteniendo el botón derecho y se desplaza más despacio. La criatura recuerda durante unos segundos dónde vio u oyó a un jugador. Al agotar la vida el superviviente cae y queda inmóvil. La recuperación y las condiciones de derrota siguen pendientes.
+El primer encuentro añade una pistola, munición limitada y una criatura lenta con visión, oído y ataque cercano. El jugador apunta manteniendo el botón derecho y se desplaza más despacio. La criatura recuerda durante unos segundos dónde vio u oyó a un jugador. En solitario, perder toda la vida provoca la derrota.
 
 El disparo fija brevemente la orientación de la pose. La recarga visual sigue el tiempo restante del anfitrión, tanto quieto como al caminar. Una reacción de daño puede cubrirla brevemente y la animación retoma la fase real si la recarga sigue activa. El daño interrumpe el gesto que se está viendo. Un disparo aceptado tras el golpe toma el control de la pose para mostrar el destello con el arma levantada. Abrir la puerta y recoger un objeto muestran un gesto al confirmarse la acción.
 
 La criatura anuncia el golpe al levantar el brazo, se compromete con una dirección y queda expuesta mientras recupera el equilibrio. El jugador puede apartarse con el movimiento habitual y ocultar el arco de aviso desde Opciones. Los impactos frenan brevemente su marcha. La intención es que la distancia ganada sirva para recargar, cambiar de posición o dejar espacio al compañero. En cooperativo, el anfitrión decide la fase del ataque y el invitado la usa para mostrar el fotograma correspondiente.
 
-La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado. Si este vuelve, aparece de nuevo en el vestíbulo con la vida y el inventario guardados para el puesto J2. Se sincronizan los recursos del suelo y la puerta. Falta validar la experiencia en dos equipos.
+La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado y sincroniza los recursos del suelo y la puerta. Falta validar la experiencia en dos equipos.
+
+## Incapacitación y derrota
+
+En cooperativo, el jugador que pierde toda la vida se queda inmóvil y dispone de 40 segundos iniciales para recibir ayuda. Su linterna se apaga y la recarga pendiente se cancela. El compañero activo puede acercarse y mantener E durante 3 segundos para devolverle un 25 % de la vida máxima. Se recupera en el lugar de la caída y la reanimación es gratuita. El rescate tiene prioridad sobre la puerta y los objetos cuando el compañero está al alcance y hay paso directo. Soltar E, alejarse o recibir daño cancela el intento. Tras un golpe, el rescatador suelta la tecla antes de retomarlo.
+
+El anfitrión resuelve primero el daño y el plazo de rescate y luego el progreso de la reanimación. Si ambos caen, o si vence el plazo de uno de ellos, la derrota detiene el encuentro. Cada jugador puede volver al menú y el anfitrión puede reiniciar para ambos.
+
+Las reglas cooperativas entran en vigor al conectarse el primer invitado. Al salir un invitado activo, se conserva su vida e inventario para el puesto J2. Si se desconecta incapacitado, su cuerpo y el tiempo restante siguen en la escena. El anfitrión puede reanimarlo antes de que vuelva. El resultado del encuentro se conserva hasta que el anfitrión lo reinicie.
 
 La primera prueba consiste en seguir el rastro hasta la puerta y volver a oscuras. Interesa comprobar si se entiende dónde caminar, si se distingue qué bloquea el paso y si el personaje sigue siendo legible al pasar detrás del mobiliario.
 
@@ -38,4 +46,4 @@ Abrir el inventario deja al personaje expuesto. Para compartir recursos, se pued
 
 El bucle principal sigue pendiente. Una primera hipótesis sería explorar juntos, separarse para alcanzar dos mecanismos y reagruparse al abrir un acceso. Probar primero si ambos pueden comunicarse y entender los cambios de luz y de puerta desde cámaras distintas.
 
-Queda por decidir si conviene incentivar la separación, qué recursos merece la pena repartirse, cómo se recupera a un compañero y qué consecuencias tiene quedarse sin luz. Ninguna de estas opciones se da por aprobada.
+Queda por decidir si conviene incentivar la separación, qué recursos merece la pena repartirse, qué consecuencias tiene quedarse sin luz. Ninguna de estas opciones se da por aprobada.

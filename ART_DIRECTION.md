@@ -37,6 +37,12 @@ El primer infectado lleva camisa azul grisácea con suciedad y una manga desgarr
 
 Para anunciar el golpe, baja el centro de gravedad, gira el torso y levanta el brazo derecho. El ataque barre hacia delante. Durante la recuperación, el brazo cae y el cuerpo tarda en recomponerse. El arco ámbar de preparación y el arco rojo de ejecución son una ayuda aparte que puede ocultarse desde Opciones. La luz base y los píxeles transparentes siguen el mismo flujo de Blender que el superviviente.
 
+## Incapacitación y rescate
+
+El superviviente cae sobre una rodilla y baja la cabeza. El compañero se agacha y extiende las manos para asistirlo. La recuperación invierte el gesto de caída para ponerse de pie. Si vence su tiempo, el personaje pierde el apoyo y queda tendido. Todas las poses se ven en ocho direcciones y conservan el pivote del actor.
+
+La barra ámbar aparece durante el rescate en ambas vistas. El texto bajo la escena indica a quién le queda tiempo. La derrota oscurece el vestíbulo y deja las opciones de salida a la vista.
+
 ## Interfaz del encuentro
 
 La cuadrícula de inventario se muestra sobre la partida atenuada. Fondo madera oscura, borde de latón y siluetas de objeto originales con píxeles grandes. Los iconos giran y escalan con la huella de cada objeto. El verde marca una colocación válida y el granate una inválida. El arma equipada lleva una etiqueta y los objetos del escenario se señalan con un anillo a ras de suelo.

@@ -269,6 +269,7 @@ def bake(rig, source, shoes):
     mapping = make_retarget_map(source, rig)
     actions = {}
     body_parts = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    down_pose = {}
     for clip, (original, count, _, loop) in CLIPS.items():
         pose = bpy.data.actions.new("Survivor_" + clip)
         pose.use_fake_user = True
@@ -297,6 +298,12 @@ def bake(rig, source, shoes):
                 elif clip == "death":
                     # Use more samples during impact and fewer once the body has settled.
                     proportion = (0, .10, .18, .27, .38, .48, .55, .63, .73, 1)[frame]
+                elif clip == "down":
+                    proportion = (0, .055, .074, .096, .117, .143, .18)[frame]
+                elif clip == "aid":
+                    proportion = (0, .051, .075, .101, .148, .21, .29, .36, .44, .53, .64)[frame]
+                elif clip == "down_death":
+                    proportion = (.33, .395, .435, .475, .50, .56, .68, 1.0)[frame]
                 select_action(source, action_by_name[original], proportion)
             for target in rig.pose.bones:
                 target.rotation_mode = "QUATERNION"
@@ -308,7 +315,33 @@ def bake(rig, source, shoes):
                 orientation = donor.matrix.to_quaternion()
                 if upper_source and target.name.startswith(UPPER):
                     orientation = upper_pose[name]
-                pose_orientation(target, orientation @ correction)
+                goal = orientation @ correction
+                if clip == "down":
+                    # The wounded survivor lists toward the supporting hand,
+                    # while the other arm folds back toward the ribs.
+                    weight = min(1.0, proportion / .18) ** 2
+                    slump = {"spine_01": (.13, -.17), "spine_02": (.28, -.36), "spine_03": (.39, -.48),
+                             "neck_01": (.50, -.48), "head": (.58, -.52),
+                             "upperarm_r": (-.09, -.12), "lowerarm_r": (-.19, -.19),
+                             "upperarm_l": (.18, -.35), "lowerarm_l": (.40, .53)}
+                    if target.name in slump:
+                        forward, sideways = slump[target.name]
+                        goal = (Quaternion((0, 1, 0), sideways * weight)
+                                @ Quaternion((1, 0, 0), forward * weight) @ goal)
+                    if frame == count - 1:
+                        down_pose[target.name] = goal
+                elif clip == "aid":
+                    # The helper stays taller on one knee and reaches outward.
+                    weight = min(1.0, proportion / .148)
+                    lift = {"spine_01": -.16, "spine_02": -.27, "spine_03": -.38,
+                            "neck_01": -.29, "head": -.31, "lowerarm_r": -.24,
+                            "lowerarm_l": -.25}.get(target.name, 0.0)
+                    if lift:
+                        goal = Quaternion((1, 0, 0), lift * weight) @ goal
+                elif clip == "down_death":
+                    weight = (0.0, .3, .64, .88, 1.0, 1.0, 1.0, 1.0)[frame]
+                    goal = down_pose[target.name].slerp(goal, weight)
+                pose_orientation(target, goal)
             if clip in ("idle", "hurt", "interact"):
                 set_static_stance(rig, .60, .34, .995)
             elif clip in ("aim", "shoot", "reload"):
@@ -319,14 +352,15 @@ def bake(rig, source, shoes):
                 spine = rig.pose.bones["spine_01"]
                 pose_orientation(spine, Quaternion((1, 0, 0), .33 * lean) @ spine.matrix.to_quaternion())
                 set_static_stance(rig, .62, .43, .995 - .016 * lean)
-            elif clip == "death":
+            elif clip in ("death", "down_death"):
                 pelvis = source.pose.bones["pelvis"]
                 shift = pelvis.head - pelvis.bone.head_local
-                rig.location.x = shift.x
-                rig.location.y = shift.y * .90
+                blend = min(1.0, frame / 4.0) if clip == "down_death" else 1.0
+                rig.location.x = shift.x * blend
+                rig.location.y = shift.y * .90 * blend
                 bpy.context.view_layer.update()
             depsgraph = bpy.context.evaluated_depsgraph_get()
-            parts = body_parts if clip == "death" else (shoes,)
+            parts = body_parts if clip in ("death", "down", "aid", "down_death") else (shoes,)
             floor = float("inf")
             for part in parts:
                 mesh = part.evaluated_get(depsgraph)

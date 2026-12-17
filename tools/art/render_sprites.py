@@ -38,9 +38,11 @@ PAGES = {
         ("interact", "interact", False), ("armed_interact", "interact", True),
         ("pickup", "pickup", False), ("armed_pickup", "pickup", True),
     )),
+    "survivor_rescue": (96, (("down", "down", False), ("aid", "aid", False))),
     "survivor_fall": (160, (
         ("death", "death", False), ("armed_death", "death", True),
     )),
+    "survivor_down_fall": (160, (("down_death", "down_death", False),)),
 }
 CREATURE_PAGES = {
     "creature": (96, (("idle", "idle", False), ("walk", "walk", False), ("hurt", "hurt", False))),
@@ -202,7 +204,7 @@ def render_atlas(scene, page, frame_path, preview, output, animations, bounds, p
             cells = []
             bounds[label] = []
             sample = 2 if clip.startswith("shoot") else settings.frames // 2 + 1
-            if clip in ("death", "windup"):
+            if clip in ("death", "down_death", "down", "windup"):
                 sample = settings.frames
             elif clip == "swing":
                 sample = 1

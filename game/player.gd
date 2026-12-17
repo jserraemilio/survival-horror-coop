@@ -1,3 +1,4 @@
+class_name SurvivorPlayer
 extends CharacterBody2D
 
 signal controls(movement: Vector2, aim: Vector2, light: bool, use: bool)
@@ -13,7 +14,9 @@ var replica_armed: Variant = null
 var replica_reload := -1.0
 var replicated_combat := false
 var target := Vector2.ZERO
+var aid_progress := -1.0
 
+@onready var combat: PlayerCombat = $Combat
 @onready var body: SurvivorAnimation = $Body
 @onready var torch: PointLight2D = $Torch
 
@@ -28,7 +31,8 @@ func reset_encounter(spawn: Vector2, facing: Vector2) -> void:
 	target = spawn
 	velocity = Vector2.ZERO
 	torch.visible = true
-	$Combat.reset()
+	combat.reset()
+	aid_progress = -1.0
 	face(facing)
 	visual_aiming = false
 	replica_armed = null
@@ -64,11 +68,14 @@ func play_action(action: SurvivorAnimation.Action, facing: Vector2, armed: bool)
 
 # Only the host (or a solo game) runs collision physics.
 func apply_motion(movement: Vector2, aim: Vector2, delta: float) -> void:
-	if $Combat.health <= 0:
-		movement = Vector2.ZERO
+	if not combat.is_active():
+		velocity = Vector2.ZERO
+		update_pose(Vector2.ZERO)
+		return
 	velocity = velocity.move_toward(movement.limit_length() * SPEED, ACCELERATION * delta)
 	move_and_slide()
-	face(aim)
+	if aid_progress < 0.0:
+		face(aim)
 	update_pose(get_position_delta())
 
 
@@ -81,9 +88,24 @@ func follow_snapshot(delta: float) -> void:
 
 
 func update_pose(travel: Vector2) -> void:
-	var armed: bool = $Combat.inventory.equipped != 0 if replica_armed == null else replica_armed
-	var reload: float = replica_reload if replicated_combat else $Combat.reload_progress()
-	body.update_pose(travel, direction, armed, visual_aiming and armed, reload, $Combat.health > 0)
+	var armed: bool = combat.inventory.equipped != 0 if replica_armed == null else replica_armed
+	var reload: float = replica_reload if replicated_combat else combat.reload_progress()
+	if not body.show_survival_pose(combat.life_state, combat.life_age, combat.from_down,
+			aid_progress, direction, travel.length_squared() > 0.0025):
+		body.update_pose(travel, direction, armed, visual_aiming and armed, reload, combat.is_active())
+
+func set_life(next: PlayerCombat.Life, remaining := 0.0) -> void:
+	combat.from_down = combat.life_state == PlayerCombat.Life.INCAPACITATED
+	combat.life_state = next
+	combat.rescue_left = remaining
+	combat.life_age = 0.0
+	if next != PlayerCombat.Life.ACTIVE:
+		velocity = Vector2.ZERO
+		visual_aiming = false
+		combat.reload_left = 0.0
+		torch.visible = false
+	else:
+		torch.visible = true
 
 
 func face(aim: Vector2) -> void:

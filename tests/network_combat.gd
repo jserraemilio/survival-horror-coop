@@ -89,8 +89,8 @@ func run() -> void:
 		other_combat.health = 0
 		session.actor_damaged(session.other)
 		await pause_frames(79)
-		check(session.other.body.action == SurvivorAnimation.Action.DEATH and session.other.body.frame == 9,
-			"La muerte del invitado mantiene el último fotograma en el anfitrión")
+		check(other_combat.life_state == PlayerCombat.Life.INCAPACITATED and session.other.body.frame == 6,
+			"La incapacitación del invitado mantiene la pose apoyada en el anfitrión")
 		session.local.get_node("Combat").cooldown = 0.0
 		var lethal_aim: Vector2 = room.enemy.position - session.local.position
 		session._combat_action(session.local, true, false, lethal_aim.normalized())
@@ -175,8 +175,8 @@ func run() -> void:
 		while combat.health > 0:
 			await physics_frame
 		await pause_frames(68)
-		check(room.local_player.body.action == SurvivorAnimation.Action.DEATH and room.local_player.body.frame == 9,
-			"La caída replicada termina en la pose de cadáver")
+		check(combat.life_state == PlayerCombat.Life.INCAPACITATED and room.local_player.body.frame == 6,
+			"La caída replicada termina en la pose de incapacitación")
 		if "--capture" in args:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://.godot/survivor-net-death-07.png")

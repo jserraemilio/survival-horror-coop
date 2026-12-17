@@ -172,5 +172,18 @@
     "pending": "Valorar la anticipación en una partida cooperativa.",
     "image": "infectado-08.png",
     "alt": "El infectado levanta el brazo frente al superviviente sobre la alfombra del vestíbulo con el arco de ataque desactivado."
+  },
+  {
+    "version": "0.9.0",
+    "date": "2026-12-17",
+    "status": "Jugable",
+    "title": "Cuarenta segundos para rescatar",
+    "text": "El compañero incapacitado puede volver con un cuarto de vida tras mantener E tres segundos. Las nuevas poses y la barra muestran el rescate en ambas vistas.",
+    "decision": "El anfitrión resuelve daño y plazo antes de completar la reanimación. La derrota exige un reinicio manual.",
+    "auto": "Verificados impactos en el último instante, reconexión y reinicio ENet.",
+    "visual": "Revisadas las poses y la derrota en solitario y dos ventanas.",
+    "pending": "Valorar el margen de rescate durante un recorrido cooperativo.",
+    "image": "reanimacion-09.png",
+    "alt": "La vista del invitado muestra la barra ámbar mientras reanima al anfitrión arrodillado en el vestíbulo."
   }
 ]
