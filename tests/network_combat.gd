@@ -47,10 +47,13 @@ func run() -> void:
 		session.other.position = Vector2(70, -300)
 		session.other.face(Vector2.LEFT)
 		session.guest_aim = Vector2.LEFT
+		room.local_player.visual_aiming = true
+		room.local_player.update_pose(Vector2.ZERO)
 		await pause_frames(30)
 		session._combat_action(room.local_player, true, false)
 		await pause_frames(60)
 		check(room.enemy.health == 30, "Ambos jugadores dañan al mismo enemigo")
+		check(session.other.body.animation == &"aim_w", "El anfitrión ve la pose de apuntado del invitado")
 		check(shots == 2 and impacts == 2, "Un destello y un impacto por cada disparo aceptado")
 		if "--capture" in args:
 			await RenderingServer.frame_post_draw
@@ -80,11 +83,14 @@ func run() -> void:
 		while not session.has_snapshot:
 			await physics_frame
 		await pause_frames(30)
+		check(str(session.other.body.animation).begins_with("aim_"), "El invitado ve la pose de apuntado del anfitrión")
 		var aim: Vector2 = room.local_player.aim_from_cursor(room.enemy.global_position + Vector2(0, -42)).normalized()
 		session._move.rpc_id(1, Vector2.ZERO, aim, session.encounter)
 		await pause_frames(5)
 		var before := shots
 		var combat = room.local_player.get_node("Combat")
+		room.local_player.visual_aiming = true
+		room.local_player.update_pose(Vector2.ZERO)
 		session._send_guest_combat(true, true, false, aim)
 		check(shots == before + 1 and combat.magazine == 6, "Destello inmediato, munición pendiente del anfitrión")
 		await pause_frames(60)

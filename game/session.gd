@@ -222,6 +222,7 @@ func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
 	var focused := DisplayServer.get_name() == "headless" or get_window().has_focus()
 	var armed: bool = local.get_node("Combat").inventory.equipped != 0
 	var aiming := accepts_input and focused and armed and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	local.visual_aiming = aiming
 	var shoot := aiming and Input.is_action_just_pressed("shoot")
 	var reload := accepts_input and focused and armed and Input.is_action_just_pressed("reload")
 	var pickup_id: int = hall.scene_items.nearest(local) if use else 0
@@ -486,10 +487,11 @@ func _physics_process(delta: float) -> void:
 		var a = local.get_node("Combat")
 		var b = other.get_node("Combat")
 		var slow: bool = guest_aiming and b.inventory.equipped != 0
+		other.visual_aiming = slow
 		other.apply_motion(guest_motion * (b.aiming_speed if slow else 1.0), guest_aim, delta)
 		_sync_inventory(b.inventory)
 		_state.rpc_id(guest_id, local.position, local.direction, local.torch.visible,
-				other.position, other.torch.visible, hall.door.is_open, encounter)
+				other.position, other.torch.visible, hall.door.is_open, local.visual_aiming, encounter)
 		_combat_state.rpc_id(guest_id, hall.enemy.position, hall.enemy.health, hall.enemy.state,
 				hall.enemy.facing, a.health, a.inventory.equipped != 0, b.health, b.reload_left, b.cooldown, encounter)
 	elif has_snapshot:
@@ -520,7 +522,7 @@ func _combat_state(enemy_pos: Vector2, enemy_hp: int, pose: int, facing: Vector2
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _state(host_pos: Vector2, host_aim: Vector2, host_light: bool,
-		guest_pos: Vector2, guest_light: bool, opened: bool, round_id: int) -> void:
+		guest_pos: Vector2, guest_light: bool, opened: bool, host_aiming: bool, round_id: int) -> void:
 	if hosting or not joined or round_id < encounter:
 		return
 	_accept_encounter(round_id)
@@ -532,6 +534,7 @@ func _state(host_pos: Vector2, host_aim: Vector2, host_light: bool,
 			actor.reset_physics_interpolation()
 		has_snapshot = true
 	other.face(host_aim)
+	other.visual_aiming = host_aiming
 	other.torch.visible = host_light
 	local.torch.visible = guest_light
 	if hall.door.is_open != opened:

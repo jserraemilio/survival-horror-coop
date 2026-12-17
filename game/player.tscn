@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/player.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/survivor.png" id="2"]
+[ext_resource type="SpriteFrames" path="res://art/survivor/survivor_frames.tres" id="2"]
 [ext_resource type="Texture2D" path="res://art/beam.png" id="3"]
 [ext_resource type="Texture2D" path="res://art/halo.png" id="4"]
 [ext_resource type="Script" path="res://game/combat.gd" id="5"]
@@ -19,12 +19,11 @@ shape = SubResource("Feet")
 [node name="Combat" type="Node" parent="."]
 script = ExtResource("5")
 
-[node name="Body" type="Sprite2D" parent="."]
+[node name="Body" type="AnimatedSprite2D" parent="."]
 light_mask = 2
-texture = ExtResource("2")
-offset = Vector2(0, -36)
-hframes = 4
-vframes = 3
+sprite_frames = ExtResource("2")
+animation = &"idle_e"
+offset = Vector2(0, -28)
 
 [node name="Torch" type="PointLight2D" parent="."]
 range_item_cull_mask = 1

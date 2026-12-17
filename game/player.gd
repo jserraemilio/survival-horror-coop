@@ -5,22 +5,30 @@ signal controls(movement: Vector2, aim: Vector2, light: bool, use: bool)
 const SPEED := 114.0
 const ACCELERATION := 950.0
 const AIM_ORIGIN := Vector2(0, -41)
+const HEADINGS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+const SECTOR := TAU / 8.0
+const TURN_MARGIN := 0.045
+const WALK_CYCLE := 66.0
+const AIM_WALK_CYCLE := 53.0
 @export_range(0.0, 10.0, 0.5) var recoil_pixels := 4.0
 @export_range(0.05, 0.35, 0.01) var recoil_time := 0.13
 
 var is_local := false
 var direction := Vector2.RIGHT
 var stride := 0.0
+var heading := -1
+var visual_aiming := false
 var target := Vector2.ZERO
 var recoil_left := 0.0
 var recoil_direction := Vector2.ZERO
 
-@onready var body: Sprite2D = $Body
+@onready var body: AnimatedSprite2D = $Body
 @onready var torch: PointLight2D = $Torch
 
 
 func _ready() -> void:
 	$Camera.enabled = is_local
+	update_pose(Vector2.ZERO)
 	reset_physics_interpolation()
 
 func reset_encounter(spawn: Vector2, facing: Vector2) -> void:
@@ -30,7 +38,10 @@ func reset_encounter(spawn: Vector2, facing: Vector2) -> void:
 	torch.visible = true
 	$Combat.reset()
 	face(facing)
-	animate_walk(0.0)
+	heading = -1
+	stride = 0.0
+	visual_aiming = false
+	update_pose(Vector2.ZERO)
 	recoil_left = 0.0
 	body.position = Vector2.ZERO
 	reset_physics_interpolation()
@@ -73,7 +84,7 @@ func apply_motion(movement: Vector2, aim: Vector2, delta: float) -> void:
 	velocity = velocity.move_toward(movement.limit_length() * SPEED, ACCELERATION * delta)
 	move_and_slide()
 	face(aim)
-	animate_walk(get_position_delta().length())
+	update_pose(get_position_delta())
 
 
 func follow_snapshot(delta: float) -> void:
@@ -81,22 +92,38 @@ func follow_snapshot(delta: float) -> void:
 	position = position.lerp(target, 1.0 - exp(-32.0 * delta))
 	if position.distance_squared_to(target) < 0.01:
 		position = target
-	animate_walk(position.distance_to(before))
+	update_pose(position - before)
 
 
-func animate_walk(distance: float) -> void:
-	stride = fmod(stride + distance / 8.0, 4.0) if distance > 0.05 else 0.0
-	body.frame_coords = Vector2i(int(stride), body.frame_coords.y)
+func update_pose(travel: Vector2) -> void:
+	var distance := travel.length()
+	var moving := distance > 0.05
+	var aiming: bool = visual_aiming and $Combat.health > 0
+	var facing := travel if moving and not aiming else direction
+	var angle := facing.angle()
+	if heading < 0 or absf(wrapf(angle - heading * SECTOR, -PI, PI)) > SECTOR / 2.0 + TURN_MARGIN:
+		heading = posmod(roundi(angle / SECTOR), HEADINGS.size())
+	var stance := "aim" if aiming else "idle"
+	if moving:
+		stance = "aim_walk" if aiming else "walk"
+	var animation := StringName("%s_%s" % [stance, HEADINGS[heading]])
+	if moving:
+		if animation != body.animation:
+			body.animation = animation
+		body.pause()
+		var cycle := AIM_WALK_CYCLE if aiming else WALK_CYCLE
+		stride = fposmod(stride + distance / cycle, 1.0)
+		body.frame = int(stride * body.sprite_frames.get_frame_count(animation))
+	else:
+		stride = 0.0
+		if animation != body.animation or not body.is_playing():
+			body.play(animation)
 
 
 func face(aim: Vector2) -> void:
 	if not aim.is_zero_approx():
 		direction = aim.normalized()
 	torch.rotation = direction.angle()
-	var profile := absf(direction.x) > 0.5
-	var row := 1 if profile else (2 if direction.y < 0 else 0)
-	body.flip_h = direction.x < 0
-	body.frame_coords = Vector2i(body.frame_coords.x, row)
 
 
 func _draw() -> void:

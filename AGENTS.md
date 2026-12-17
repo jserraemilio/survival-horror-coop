@@ -16,6 +16,7 @@ Proyecto personal de aprendizaje. Hablamos en español. Quien desarrolla conoce 
 - Solo el jugador local lee el teclado y el ratón y activa su cámara. Separa la intención del jugador del estado de los objetos compartidos.
 - El inventario y los objetos del suelo cambian en el anfitrión. Mantén la reserva en las pilas y los cartuchos cargados en la instancia de la pistola. La interfaz previsualiza el arrastre y solicita operaciones sobre la revisión actual del inventario.
 - Versiona los PNG, sus archivos `.import` y los `.uid` de los scripts. Los PNG provisionales proceden de `tools/draw.mjs`. Regenerarlos sobrescribe esos ficheros. Conserva cualquier arte manual en archivos distintos.
+- Las fuentes Blender y sus referencias viven en `art-source/`. Exporta el superviviente mediante `tools/art/render.ps1` y mantén el pivote de los pies al generar el atlas.
 - Evita dependencias nuevas salvo que resuelvan una necesidad concreta. El juego y sus pruebas solo requieren Godot.
 
 ## Modo de trabajo local

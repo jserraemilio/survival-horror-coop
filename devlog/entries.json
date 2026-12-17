@@ -108,5 +108,18 @@
     "pending": "Evaluar capacidad y ritmo de gestión en una partida entre dos equipos.",
     "image": "inventario-06.png",
     "alt": "Inventario del invitado con munición girada y la pistola recibida del anfitrión equipada con cuatro cartuchos."
+  },
+  {
+    "version": "0.7.0-art.1",
+    "date": "2026-12-17",
+    "status": "Piloto jugable",
+    "title": "Un superviviente en ocho direcciones",
+    "text": "El superviviente camina y apunta con sprites prerenderizados desde Blender. La chaqueta oliva y la mochila parda se leen bajo las luces del vestíbulo.",
+    "decision": "El esqueleto y el exportador permiten regenerar las vistas con un pivote de suelo común.",
+    "auto": "Validada la exportación de 192 celdas y las pruebas de cámara, combate y ENet.",
+    "visual": "Revisado junto a la puerta, la mesa y el sillón, con dos ventanas conectadas.",
+    "pending": "Aprobar escala, estética y animación antes de ampliar el repertorio.",
+    "image": "superviviente-07.png",
+    "alt": "Captura real del nuevo superviviente apuntando junto a la puerta del vestíbulo."
   }
 ]

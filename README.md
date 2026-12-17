@@ -81,6 +81,7 @@ Tras importar los recursos, ejecuta las pruebas desde la misma terminal. Comprue
 & $godot --path . --headless --fixed-fps 60 --script res://tests/aim.gd
 & $godot --path . --headless --script res://tests/menu.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/inventory.gd
+& $godot --path . --headless --fixed-fps 60 --script res://tests/survivor.gd
 & $godot --path . --headless --script res://tests/network_combat.gd -- --local-host --port=27932
 & $godot --path . --headless --script res://tests/network_inventory.gd -- --local-host --port=27933
 # Dos procesos ENet. El anfitrión inicia y verifica dos conexiones sucesivas.
@@ -114,4 +115,5 @@ Añade los hitos al final de [entries.json](devlog/entries.json). Una captura op
 - [game/session.gd](game/session.gd) gestiona las conexiones, los controles de cada jugador y las actualizaciones de estado del anfitrión.
 - [game/inventory](game/inventory) contiene los datos de objetos, las reglas de la cuadrícula y la interfaz. Los iconos de `art/items/` se editan por separado del generador de PNG.
 - `art/` contiene los PNG listos para usar. Para redibujarlos de forma opcional, ejecuta `node tools/draw.mjs` desde la raíz con Node 24 y repite la importación. Se sobrescriben los gráficos provisionales. No requiere paquetes npm.
+- [art-source](art-source/README.md) documenta el modelo de Blender, las licencias y el render por lotes del superviviente. Para jugar se usan los sprites ya exportados.
 - [Diseño](GAME_DESIGN.md), [dirección artística](ART_DIRECTION.md), [hoja de ruta](ROADMAP.md) y [guía de trabajo](AGENTS.md).

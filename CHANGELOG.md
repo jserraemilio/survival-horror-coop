@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.7.0-art.1 · Un superviviente en ocho direcciones · 2026-12-17 · Piloto jugable
+
+El superviviente camina y apunta con sprites prerenderizados desde Blender. La chaqueta oliva y la mochila parda se leen bajo las luces del vestíbulo.
+
+- **Decisión** — El esqueleto y el exportador permiten regenerar las vistas con un pivote de suelo común.
+- **Pruebas automáticas** — Validada la exportación de 192 celdas y las pruebas de cámara, combate y ENet.
+- **Revisión visual** — Revisado junto a la puerta, la mesa y el sillón, con dos ventanas conectadas.
+- **Pendiente** — Aprobar escala, estética y animación antes de ampliar el repertorio.
+
+[Captura del juego](devlog/superviviente-07.png)
+
 ## 0.6.0 · Hacer sitio en el inventario · 2026-12-16 · Jugable
 
 Cada jugador organiza una cuadrícula de 6 × 4, gira objetos y reparte recursos al soltarlos. La pistola conserva su cargador.
