@@ -15,15 +15,11 @@ func reset() -> void:
 		_remove_marker(id)
 	rows.clear()
 	next_id = 1
-	add("key", 1, Vector2(-4, -85))
-	add("medkit", 1, Vector2(-95, 29))
-	add("ammo", 18, Vector2(68, 34))
-	add("note", 1, Vector2(-52, 74))
-	add("ammo", 24, Vector2(83, -256))
-	add("medkit", 1, Vector2(-84, -272))
+	for row in hall.item_spawns():
+		add(row[0], row[1], row[2], {}, row[3] if row.size() > 3 else 0)
 
-func add(kind: String, amount: int, at: Vector2, state := {}) -> void:
-	var row := {"id": next_id, "kind": kind, "count": amount, "at": at, "state": state.duplicate(true)}
+func add(kind: String, amount: int, at: Vector2, state := {}, floor_id := 0) -> void:
+	var row := {"id": next_id, "kind": kind, "count": amount, "at": at, "floor": floor_id, "state": state.duplicate(true)}
 	rows[next_id] = row
 	_add_marker(row)
 	next_id += 1
@@ -32,6 +28,7 @@ func add(kind: String, amount: int, at: Vector2, state := {}) -> void:
 func _add_marker(row: Dictionary) -> void:
 	var marker := MARKER.new()
 	marker.kind = row.kind
+	marker.visible = not is_instance_valid(hall.local_player) or row.get("floor", 0) == hall.local_player.floor_id
 	marker.position = row.at
 	marker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	hall.get_node("Objects").add_child(marker)
@@ -55,6 +52,10 @@ func apply(data: Array) -> void:
 			_remove_marker(id)
 	rows = latest
 
+func show_floor(floor_id: int) -> void:
+	for id in markers:
+		markers[id].visible = rows[id].get("floor", 0) == floor_id
+
 func highlight(id: int) -> void:
 	for key in markers:
 		var marker = markers[key]
@@ -63,7 +64,7 @@ func highlight(id: int) -> void:
 			marker.queue_redraw()
 
 func accessible(actor: CharacterBody2D, row: Dictionary) -> bool:
-	return Ground.within(actor.position, row.at, REACH) and _clear_line(actor, row.at)
+	return actor.floor_id == row.get("floor", 0) and Ground.within(actor.position, row.at, REACH) and _clear_line(actor, row.at)
 
 func nearest(actor: CharacterBody2D) -> int:
 	var best := REACH
@@ -71,7 +72,7 @@ func nearest(actor: CharacterBody2D) -> int:
 	for id in rows:
 		var row: Dictionary = rows[id]
 		var distance := Ground.distance(actor.position, row.at)
-		if Ground.in_range(distance, best) and _clear_line(actor, row.at):
+		if row.get("floor", 0) == actor.floor_id and Ground.in_range(distance, best) and _clear_line(actor, row.at):
 			best = distance
 			result = id
 	return result
@@ -107,14 +108,14 @@ func drop_position(actor: CharacterBody2D) -> Vector2:
 	for distance in [24.0, 34.0]:
 		for angle in [0.0, PI / 4.0, -PI / 4.0, PI / 2.0, -PI / 2.0, PI, 3.0 * PI / 4.0, -3.0 * PI / 4.0]:
 			var at: Vector2 = actor.position + Ground.project(facing.rotated(angle) * float(distance))
-			if not Geometry2D.is_point_in_polygon(at, PackedVector2Array(hall.OUTLINE)) or not _clear_line(actor, at):
+			if not hall.contains_floor(at, actor.floor_id) or not _clear_line(actor, at):
 				continue
 			query.transform = Transform2D(0.0, at)
 			if not space.intersect_shape(query, 1).is_empty():
 				continue
 			var overlap := false
 			for row in rows.values():
-				if Ground.distance(at, row.at) < Ground.FEET_RADIUS * 2.0:
+				if row.get("floor", 0) == actor.floor_id and Ground.distance(at, row.at) < Ground.FEET_RADIUS * 2.0:
 					overlap = true
 					break
 			if not overlap:

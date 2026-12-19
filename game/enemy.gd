@@ -26,6 +26,7 @@ const DIRECTIONS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
 const WALK_CYCLE_DISTANCE := 49.0
 const AIM_MARGIN := 2
 const BODY_HEIGHT := Vector2(0, -30)
+var floor_id := 0
 var health := 100
 var state := State.IDLE
 var destination := Vector2.ZERO
@@ -44,7 +45,7 @@ var aim_masks: Dictionary[Texture2D, BitMap] = {}
 var navigation
 var route := PackedVector2Array()
 var replan_left := 0.0
-var route_door_open := false
+var route_doors := ""
 var replica_target := Vector2.ZERO
 var warning_arc: Line2D
 @onready var body: AnimatedSprite2D = $Body
@@ -127,8 +128,8 @@ func show_hit() -> void:
 	hit_flash = HIT_FLASH_TIME
 	_update_pose()
 
-func hear(source: Vector2) -> void:
-	if health > 0 and Ground.within(position, source, hearing_range, false):
+func hear(source: Vector2, source_floor := 0) -> void:
+	if floor_id == source_floor and health > 0 and Ground.within(position, source, hearing_range, false):
 		destination = source
 		memory = memory_seconds
 		if state < State.WINDUP:
@@ -139,7 +140,7 @@ func _line_clear(actor: CharacterBody2D) -> bool:
 	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
 func can_see(actor: CharacterBody2D) -> bool:
-	return actor.get_node("Combat").is_active() \
+	return actor.floor_id == floor_id and actor.get_node("Combat").is_active() \
 			and Ground.within(position, actor.position, detection_range) and _line_clear(actor)
 
 func step(delta: float, players: Array) -> void:
@@ -189,9 +190,10 @@ func _route_direction(delta: float, players: Array) -> Vector2:
 		replan_left = 0.0
 		return position.direction_to(destination)
 	replan_left -= delta
-	if replan_left <= 0.0 or route_door_open != navigation.door.is_open:
+	var door_state: String = navigation.door_state()
+	if replan_left <= 0.0 or route_doors != door_state:
 		route = navigation.find_path(position, destination)
-		route_door_open = navigation.door.is_open
+		route_doors = door_state
 		replan_left = 0.30
 	for i in range(route.size() - 1, -1, -1):
 		var point := route[i]
@@ -228,7 +230,7 @@ func _try_hit(players: Array) -> void:
 	var forward := Ground.unproject(facing).normalized()
 	var nearest := INF
 	for actor in players:
-		if not is_instance_valid(actor) or not actor.get_node("Combat").is_active():
+		if not is_instance_valid(actor) or actor.floor_id != floor_id or not actor.get_node("Combat").is_active():
 			continue
 		var offset := Ground.unproject(actor.position - position)
 		var distance := offset.length()

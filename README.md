@@ -1,6 +1,6 @@
 # Survival Horror Coop
 
-Prototipo de survival horror isométrico para una o dos personas. Explora el vestíbulo de la mansión, recoge recursos y busca la llave que abre la puerta del rellano.
+Prototipo de survival horror isométrico para una o dos personas. Explora el primer sector de la mansión. Busca la llave del vestíbulo para abrir el pasillo que conecta la biblioteca con el cuarto de servicio. Puedes subir al rellano alto desde el vestíbulo.
 
 ## Jugar en Windows
 
@@ -24,7 +24,7 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 | W, A, S, D | Caminar según los ejes de pantalla. Combina dos para ir en diagonal. |
 | Ratón | Orientar al personaje y apuntar la linterna. |
 | F | Apagar o encender el haz. |
-| E | Recoger el objeto indicado, usar la llave o abrir y cerrar la puerta. |
+| E | Recoger, usar una puerta o subir y bajar por la escalera cuando aparezca el aviso. |
 | Botón derecho del ratón | Mantener para apuntar y caminar más despacio. |
 | Botón izquierdo | Disparar mientras se apunta. |
 | R | Recargar con munición del inventario. Si estás arrastrando un objeto, lo gira. |
@@ -36,7 +36,7 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 
 El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen comienza al 50 % cada vez que se inicia el juego. En cooperativo, cada ventana tiene sus propios controles de sonido y Escape no pausa la partida compartida.
 
-Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. La puerta vuelve a estar cerrada con llave. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen, el silencio y el ajuste del indicador de cada ventana.
+Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. Las puertas vuelven a su estado inicial y ambos jugadores regresan al vestíbulo. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen, el silencio y el ajuste del indicador de cada ventana.
 
 En cooperativo, acércate a un compañero incapacitado y mantén **E** durante 3 s. El plazo inicial es 40 s. Soltar la tecla, moverte o recibir un golpe cancela la acción. La reanimación devuelve un 25 % de vida. En caso de derrota, puedes volver al menú o reiniciar desde la ventana del anfitrión. Los ajustes del rescate están en **Hall → Session → Survival** en Godot.
 
@@ -46,15 +46,15 @@ La linterna y la pose siguen al cursor. Si el cursor está sobre la criatura, el
 
 Con la pistola equipada, el superviviente la lleva baja al caminar. Mantén el botón derecho para levantarla. Durante la recarga puedes seguir moviéndote. Al sufrir daño, la reacción se superpone brevemente a otras poses. Si caes, puedes repetir la prueba desde el menú de opciones del anfitrión.
 
-La criatura puede rodear muebles y pasar por la puerta abierta. Cuando levanta los brazos y aparece un arco ámbar, puedes salir de la trayectoria caminando. Mientras se recupera, puedes ganar distancia o recargar. El HUD y los sonidos distinguen la recarga, el cargador vacío y la falta de reserva. Al llegar a cero de vida el personaje queda inmóvil.
+La criatura puede rodear muebles y pasar por las puertas abiertas de la planta baja. Cuando levanta los brazos y aparece un arco ámbar, puedes salir de la trayectoria caminando. Mientras se recupera, puedes ganar distancia o recargar. El HUD y los sonidos distinguen la recarga, el cargador vacío y la falta de reserva. Al llegar a cero de vida el personaje queda inmóvil.
 
 Los tiempos, el alcance, el desplazamiento del ataque y la reacción al disparo se pueden ajustar en [enemy.tscn](game/enemy.tscn). Los ajustes de pistola están en el nodo Combat de [player.tscn](game/player.tscn). El balance y los efectos siguen siendo provisionales.
 
-La cámara sigue al personaje local y se detiene cerca de los bordes.
+La cámara sigue al personaje local en su planta. Acércate al pie o a la cabecera de la escalera y pulsa **E** para cambiar de planta. Si el desembarco está ocupado, el aviso te pide que esperes.
 
 ## Inventario y recursos
 
-Cada personaje empieza con una pistola equipada y su reserva de cartuchos en una cuadrícula de 6 × 4. En el vestíbulo hay munición, un botiquín junto al sillón izquierdo, una nota y una llave hacia el fondo de la alfombra. Pulsa **E** cuando aparezca el aviso. Si solo cabe una parte de una pila, el resto queda en el suelo. La llave se consume al desbloquear la puerta.
+Cada personaje empieza con una pistola equipada y su reserva de cartuchos en una cuadrícula de 6 × 4. En el vestíbulo hay munición, un botiquín junto al sillón izquierdo, una nota y una llave hacia el fondo de la alfombra. Pulsa **E** cuando aparezca el aviso. Si solo cabe una parte de una pila, el resto queda en el suelo. La llave se consume al desbloquear el acceso al pasillo.
 
 Abre el inventario con **I**. Arrastra para recolocar, pulsa **R** durante el arrastre para girar y suelta sobre una pila compatible para combinar. Las posiciones válidas se marcan en verde y las inválidas en rojo. Clic derecho permite equipar, examinar, dividir una cantidad, usar un botiquín si tienes heridas o soltar un objeto. Para compartir parte de una pila, sepárala primero y suelta la nueva. La pistola conserva los cartuchos cargados al soltarla.
 
@@ -64,7 +64,7 @@ Mientras el inventario está abierto, la partida sigue y la criatura puede acerc
 
 Haz doble clic en `play-coop.bat`. El anfitrión (J1, ámbar) aparece a la izquierda y el invitado (J2, azul) a la derecha. Espera a que ambas ventanas indiquen **2/2 · Conectados**. Haz clic en una ventana para controlarla o alterna con Alt + Tab. El triángulo marca a tu personaje. Con un teclado y un ratón se juega por turnos de control.
 
-Prueba a soltar una pistola desde una ventana y recógela desde la otra. Comprueba su cargador al equiparla. Puedes cerrar las ventanas por separado. El anfitrión puede seguir jugando si sale J2 y conserva en memoria el inventario y la vida de ese puesto hasta el reinicio del encuentro. Para volver a añadir al invitado local ejecuta `.\play.bat -- --local-client`. Si se pierde el anfitrión, el invitado puede pulsar **R** cuando el anfitrión vuelva a estar disponible.
+Prueba a dejar a J1 en el vestíbulo mientras J2 sube y suelta una pistola. El objeto aparece en el suelo del rellano. Sube con J1 y recógelo desde su ventana. Comprueba su cargador al equiparla. Puedes cerrar las ventanas por separado. El anfitrión puede seguir jugando si sale J2 y conserva en memoria el inventario y la vida de ese puesto hasta el reinicio del encuentro. Para volver a añadir al invitado local ejecuta `.\play.bat -- --local-client`. Si se pierde el anfitrión, el invitado puede pulsar **R** cuando el anfitrión vuelva a estar disponible.
 
 La pareja local usa solo `127.0.0.1`. Para probar entre dos equipos de una red de confianza, usa la misma versión en ambos y ejecuta estos comandos por separado desde la raíz. Sustituye la IP de ejemplo por la del anfitrión.
 
@@ -107,11 +107,25 @@ Si tienes Blender, puedes verificar la [proyección aprobada](ART_DIRECTION.md) 
 
 La [comparativa de distancias](GAME_DESIGN.md#distancias-en-planta--091) recoge la calibración anterior y la actual.
 
+## Ampliar la mansión
+
+1. En [layout.gd](game/mansion/layout.gd), añade una llamada a `room` con un `Rect2` en la cuadrícula de baldosas, su nombre y su textura. Usa `U` y `V` para los tramos. El plano actual da un ejemplo de cada tipo de acceso.
+2. En un límite compartido, dibuja el muro una vez y reserva el ancho del vano entre dos tramos. Coloca `arch` para un paso abierto o añade la pieza devuelta por `door` a la lista de puertas. El orden de esa lista es el mismo en ambos clientes. Ajusta tramos, remates, ventanas y apliques en la misma cuadrícula.
+3. Reutiliza `furniture`, `crates`, `rug` y `light` de [floor.gd](game/mansion/floor.gd). Ajusta la huella a los pies del mueble y comprueba su altura para el oclusor. La planta incorpora las salas a la región que usa A*.
+4. Para añadir una planta, asígnale un identificador y una traslación en [mansion.gd](game/mansion/mansion.gd). Reserva suficiente separación en el mundo 2D para la geometría, los haces y las consultas de ambas plantas. Reutiliza [stair_link.gd](game/mansion/stair_link.gd) con un extremo por planta y deja libres ambos desembarcos. Si colocas enemigos en una nueva planta, dales su propia región de navegación.
+5. Recorre el vano desde ambos lados con y sin linterna, comprueba los pies delante y detrás del mobiliario y repite desde la cámara del invitado.
+
+[Vista general](devlog/mansion-sector.webp) · [Vestíbulo](devlog/mansion-vestibulo.webp) · [Pasillo](devlog/mansion-pasillo.webp) · [Biblioteca](devlog/mansion-biblioteca.webp) · [Servicio](devlog/mansion-servicio.webp) · [Rellano](devlog/mansion-rellano.webp) · Cooperativo [J1](devlog/mansion-coop-j1.webp) y [J2](devlog/mansion-coop-j2.webp)
+
+El [vestíbulo original](game/hall.tscn) se puede ejecutar con `.\play.bat res://game/hall.tscn` y sigue siendo el escenario de las pruebas de regresión.
+
 ## Verificar cambios
 
 Tras importar los recursos, ejecuta las pruebas desde la misma terminal. Comprueba que cada proceso termina con código 0 y que los registros del anfitrión y del invitado están libres de errores.
 
 ```powershell
+& $godot --path . --headless --fixed-fps 60 --script res://tests/mansion.gd
+& $godot --path . --headless --script res://tests/mansion.gd -- --local-host --port=27935
 & $godot --path . --headless --fixed-fps 60 --script res://tests/ground.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/check.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/combat.gd
@@ -134,9 +148,11 @@ Para verificar la cámara, repite el recorrido a frecuencias de render diferente
 foreach ($fps in 60,120,144) { & $godot --path . --headless --fixed-fps $fps --script res://tests/camera.gd }
 ```
 
-Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La primera mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La segunda comprueba el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. Las variantes de inventario también guardan capturas de la cuadrícula, el arrastre y cada jugador en `.godot/`.
+Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La prueba `check` mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La prueba `camera` mide el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. Las variantes de inventario guardan capturas de la cuadrícula, el arrastre y cada jugador en `.godot/`. La prueba gráfica de la mansión mide la sombra de la puerta y guarda `.godot/mansion-*.webp`.
 
 ```powershell
+& $godot --path . --script res://tests/mansion.gd -- --capture
+& $godot --path . --script res://tests/mansion.gd -- --local-host --port=27935 --capture
 & $godot --path . --fixed-fps 60 --script res://tests/check.gd -- --capture
 & $godot --path . --fixed-fps 144 --script res://tests/camera.gd -- --pixels
 & $godot --path . --script res://tests/coop.gd -- --local-host --port=27931 --capture
@@ -150,7 +166,7 @@ Añade los hitos al final de [entries.json](devlog/entries.json). Una captura op
 
 ## Dónde cambiar cada cosa
 
-- [game/hall.tscn](game/hall.tscn) define el espacio, la iluminación ambiente y el aviso. [game/hall.gd](game/hall.gd) coloca los cuerpos, crea las luces y añade el jugador al iniciar.
+- [mansion.tscn](game/mansion/mansion.tscn) inicia el sector modular. [encounter.tscn](game/encounter.tscn) comparte la sesión y la interfaz con el vestíbulo de regresión.
 - [game/player.gd](game/player.gd) gestiona movimiento y orientación. [game/door.gd](game/door.gd) controla la puerta.
 - [game/session.gd](game/session.gd) gestiona las conexiones, los controles de cada jugador y las actualizaciones de estado del anfitrión.
 - [game/inventory](game/inventory) contiene los datos de objetos, las reglas de la cuadrícula y la interfaz. Los iconos de `art/items/` se editan por separado del generador de PNG.

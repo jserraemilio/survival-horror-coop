@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = "key"
 title = "Llave del vestíbulo"
-description = "Llave de latón para la puerta del rellano. Se usa al interactuar con la cerradura."
+description = "Llave de latón para la puerta del vestíbulo. Se usa al interactuar con la cerradura."
 icon = ExtResource("2")
 category = "key"
 width = 1

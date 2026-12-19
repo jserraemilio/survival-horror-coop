@@ -81,6 +81,14 @@ La barra ámbar aparece durante el rescate en ambas vistas. El texto bajo la esc
 
 La cuadrícula de inventario se muestra sobre la partida atenuada. Fondo madera oscura, borde de latón y siluetas de objeto originales con píxeles grandes. Los iconos giran y escalan con la huella de cada objeto. El verde marca una colocación válida y el granate una inválida. El arma equipada lleva una etiqueta y los objetos del escenario se señalan con un anillo a ras de suelo.
 
+## Primer sector modular · 0.10.0
+
+El vestíbulo combina tarima, alfombra granate y un tramo de escalera con desembarco en sombra. El pasillo cambia a losa fría. En la biblioteca se concentran la madera y los libros bajo una ventana azul. El servicio reúne cajas de madera junto a una única luz cálida. El rellano alto recupera la tarima y deja más espacio a la penumbra.
+
+Los paños usan el empapelado, las molduras y la veta del estudio de ambiente. La fachada que taparía al jugador local se recorta a un zócalo bajo. El contorno de colisión y el oclusor a altura de la mano siguen activos. Los suelos, marcos, peldaños y muebles usan la misma proyección de `Ground`.
+
+[Vista general del sector](devlog/mansion-sector.webp) · [Vestíbulo](devlog/mansion-vestibulo.webp) · [Rellano alto](devlog/mansion-rellano.webp)
+
 ## Cómo evaluar la siguiente pasada
 
 En cooperativo, el triángulo sobre el personaje local y el indicador de conexión comparten color. J1 usa ámbar y J2 azul claro. La ropa y el haz de J2 tienen un matiz frío provisional para distinguirlo a distancia.

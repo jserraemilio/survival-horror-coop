@@ -21,6 +21,9 @@ const OUTLINE := [
 	Vector2(88, -160), Vector2(408, 0), Vector2(68, 166), Vector2(-68, 166),
 ]
 
+const LEGACY_SPAWNS := [Vector2(-56, -6), Vector2(56, -6)]
+
+var doors: Array[StaticBody2D] = []
 var local_player: CharacterBody2D
 var flames: Array[PointLight2D] = []
 var elapsed := 0.0
@@ -33,7 +36,7 @@ var notice_left := 0.0
 var defeat_screen := DEFEAT_SCREEN.new()
 @onready var session := $Session
 
-@onready var door := $Objects/Door
+@onready var door := get_node_or_null("Objects/Door")
 
 
 func _ready() -> void:
@@ -44,10 +47,6 @@ func _ready() -> void:
 	options.set_script(OPTIONS)
 	add_child(options)
 	options.restart_requested.connect($Session.request_restart)
-	var back := Node2D.new()
-	back.set_script(BACK_ROOM)
-	back.z_index = -4
-	add_child(back)
 	if not InputMap.has_action("shoot"):
 		InputMap.add_action("shoot")
 		var click := InputEventMouseButton.new()
@@ -58,6 +57,43 @@ func _ready() -> void:
 		var key := InputEventKey.new()
 		key.physical_keycode = KEY_R
 		InputMap.action_add_event("reload", key)
+	var navigation := NAVIGATION.new()
+	add_child(navigation)
+	_build_stage(navigation)
+	enemy = ENEMY.instantiate()
+	enemy.position = enemy_spawn()
+	enemy.navigation = navigation
+	$Objects.add_child(enemy)
+	options.attack_indicator.button_pressed = enemy.show_attack_indicator
+	options.attack_indicator_toggled.connect(enemy.set_attack_indicator_visible)
+	enemy.damaged_player.connect(_on_player_damaged)
+	enemy.attack_prepared.connect(func(at): session.broadcast_feedback(at, "windup", enemy.floor_id))
+	enemy.attack_swung.connect(func(at): session.broadcast_feedback(at, "swing", enemy.floor_id))
+	scene_items.hall = self
+	add_child(scene_items)
+	scene_items.reset()
+	session.start(self)
+	var inventory_layer := CanvasLayer.new()
+	inventory_layer.layer = 9
+	add_child(inventory_layer)
+	inventory_panel.combat = local_player.get_node("Combat")
+	inventory_panel.options = options
+	inventory_panel.operation.connect(session.inventory_operation)
+	inventory_layer.add_child(inventory_panel)
+	options.set_restart_available(session.can_restart())
+	add_child(defeat_screen)
+	defeat_screen.restart_requested.connect(session.request_restart)
+	defeat_screen.menu_requested.connect(session.return_to_menu)
+	refresh_view()
+
+
+func _build_stage(navigation: Node2D) -> void:
+	var back := Node2D.new()
+	back.set_script(BACK_ROOM)
+	back.z_index = -4
+	add_child(back)
+	doors.append(door)
+	navigation.setup(PackedVector2Array(OUTLINE), door)
 	for i in OUTLINE.size():
 		var a: Vector2 = OUTLINE[i]
 		var b: Vector2 = OUTLINE[(i + 1) % OUTLINE.size()]
@@ -84,33 +120,61 @@ func _ready() -> void:
 	_light(Vector2(-100, -201), 144, 1.7)
 	_light(Vector2(174, -11), 94, 1.65)
 	_light(Vector2(176, -180), 163, 1.1, Color("94bbef"))
-	enemy = ENEMY.instantiate()
-	enemy.position = ENEMY_SPAWN
-	var navigation := NAVIGATION.new()
-	add_child(navigation)
-	navigation.setup(PackedVector2Array(OUTLINE), door)
-	enemy.navigation = navigation
-	$Objects.add_child(enemy)
-	options.attack_indicator.button_pressed = enemy.show_attack_indicator
-	options.attack_indicator_toggled.connect(enemy.set_attack_indicator_visible)
-	enemy.damaged_player.connect(_on_player_damaged)
-	enemy.attack_prepared.connect(func(at): $Session.broadcast_feedback(at, "windup"))
-	enemy.attack_swung.connect(func(at): $Session.broadcast_feedback(at, "swing"))
-	scene_items.hall = self
-	add_child(scene_items)
-	scene_items.reset()
-	$Session.start(self)
-	var inventory_layer := CanvasLayer.new()
-	inventory_layer.layer = 9
-	add_child(inventory_layer)
-	inventory_panel.combat = local_player.get_node("Combat")
-	inventory_panel.options = options
-	inventory_panel.operation.connect($Session.inventory_operation)
-	inventory_layer.add_child(inventory_panel)
-	options.set_restart_available($Session.can_restart())
-	add_child(defeat_screen)
-	defeat_screen.restart_requested.connect($Session.request_restart)
-	defeat_screen.menu_requested.connect($Session.return_to_menu)
+
+func start_position(slot: int) -> Vector2:
+	return LEGACY_SPAWNS[slot - 1]
+
+
+func enemy_spawn() -> Vector2:
+	return ENEMY_SPAWN
+
+
+func item_spawns() -> Array:
+	return [
+		["key", 1, Vector2(-4, -85)], ["medkit", 1, Vector2(-95, 29)],
+		["ammo", 18, Vector2(68, 34)], ["note", 1, Vector2(-52, 74)],
+		["ammo", 24, Vector2(83, -256)], ["medkit", 1, Vector2(-84, -272)],
+	]
+
+
+func contains_floor(at: Vector2, floor_id: int) -> bool:
+	return floor_id == 0 and Geometry2D.is_point_in_polygon(at, PackedVector2Array(OUTLINE))
+
+
+func nearest_door(actor: SurvivorPlayer) -> int:
+	var nearest := -1
+	var distance := INF
+	for i in doors.size():
+		if doors[i].in_reach(actor):
+			var length := Ground.distance(actor.position, doors[i].position)
+			if length < distance:
+				distance = length
+				nearest = i
+	return nearest
+
+
+func stair_near(_actor: SurvivorPlayer) -> int:
+	return -1
+
+
+func stair_prompt(_index: int, _actor: SurvivorPlayer) -> String:
+	return ""
+
+
+func use_stair(_index: int, _actor: SurvivorPlayer) -> String:
+	return ""
+
+
+func refresh_view() -> void:
+	pass
+
+
+func context_prompt(actor: SurvivorPlayer) -> String:
+	var index := nearest_door(actor)
+	if index >= 0:
+		return doors[index].prompt(actor)
+	return stair_prompt(stair_near(actor), actor)
+
 
 func blocks_world_input() -> bool:
 	return inventory_panel.blocks_game() or $Options.panel.visible \
@@ -122,11 +186,11 @@ func show_notice(message: String) -> void:
 	inventory_panel.show_notice(message)
 
 func reset_encounter() -> void:
-	door.locked = true
-	door.set_open(false)
+	for entrance in doors:
+		entrance.reset_door()
 	scene_items.reset()
 	notice_left = 0.0
-	enemy.reset_encounter(ENEMY_SPAWN)
+	enemy.reset_encounter(enemy_spawn())
 	for effect in get_tree().get_nodes_in_group("combat_effects"):
 		if is_ancestor_of(effect):
 			effect.queue_free()
@@ -185,7 +249,7 @@ func _process(delta: float) -> void:
 				prompt = "[E]   Mantén para reanimar"
 			else:
 				pickup = scene_items.nearest(local_player)
-				prompt = scene_items.prompt(pickup) if pickup != 0 else door.prompt(local_player)
+				prompt = scene_items.prompt(pickup) if pickup != 0 else context_prompt(local_player)
 
 	scene_items.highlight(pickup)
 	$Overlay/Prompt.text = prompt
@@ -201,6 +265,9 @@ func _process(delta: float) -> void:
 	elif combat.magazine == 0:
 		weapon += "  [R] RECARGAR" if combat.reserve > 0 else "  SIN MUNICIÓN"
 	$Overlay/Connection.text = $Session.display_status + "   VIDA %d   |   %s" % [combat.health, weapon]
+	_update_view()
+
+func _update_view() -> void:
 	# Keep the landing readable when standing behind the closed leaf.
 	door.get_node("Leaf").modulate.a = 0.42 if local_player.position.y < -160 else 1.0
 

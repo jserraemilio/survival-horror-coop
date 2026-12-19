@@ -1,6 +1,6 @@
 extends Control
 
-const HALL := "res://game/hall.tscn"
+const HALL := "res://game/mansion/mansion.tscn"
 var volume: HSlider
 var mute: CheckButton
 var status: Label

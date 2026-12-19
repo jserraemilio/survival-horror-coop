@@ -8,6 +8,7 @@ const ACCELERATION := 950.0
 const AIM_ORIGIN := Vector2(0, -41)
 
 var is_local := false
+var floor_id := 0
 var direction := Vector2.RIGHT
 var visual_aiming := false
 var replica_armed: Variant = null
@@ -24,13 +25,12 @@ var aid_progress := -1.0
 func _ready() -> void:
 	$Feet.shape = Ground.footprint(Ground.FEET_RADIUS)
 	$Camera.enabled = is_local
+	torch.visibility_changed.connect(func(): $Bounce.visible = torch.visible)
 	update_pose(Vector2.ZERO)
 	reset_physics_interpolation()
 
 func reset_encounter(spawn: Vector2, facing: Vector2) -> void:
-	position = spawn
-	target = spawn
-	velocity = Vector2.ZERO
+	arrive(0, spawn)
 	torch.visible = true
 	combat.reset()
 	aid_progress = -1.0
@@ -57,9 +57,18 @@ func _physics_process(_delta: float) -> void:
 	controls.emit(movement, aim, Input.is_action_just_pressed("flashlight"),
 			Input.is_action_just_pressed("interact"))
 
+func arrive(floor: int, at: Vector2) -> void:
+	floor_id = floor
+	position = at
+	target = at
+	velocity = Vector2.ZERO
+	force_update_transform()
+	reset_physics_interpolation()
+
+
 func aim_from_cursor(cursor: Vector2) -> Vector2:
 	var creature := get_parent().get_node_or_null("Creature")
-	if creature != null and creature.contains_cursor(cursor):
+	if creature != null and creature.floor_id == floor_id and creature.contains_cursor(cursor):
 		return creature.global_position - global_position
 	return cursor + Vector2(0, 30) - global_position
 

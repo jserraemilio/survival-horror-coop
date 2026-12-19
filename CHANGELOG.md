@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.10.0 · Primer sector modular de la mansión · 2026-12-19 · Jugable
+
+Vestíbulo, pasillo, biblioteca y servicio comparten materiales y piezas. Una escalera con fundido conecta con el rellano alto.
+
+- **Decisión** — Las plantas se separan en el mundo 2D para conservar la proyección y permitir que cada jugador vea su planta.
+- **Pruebas automáticas** — Recorrido, navegación, sincronización entre plantas y regresiones ENet locales.
+- **Revisión visual** — Capturas de las cinco zonas y sombra de puerta medida con la linterna.
+- **Pendiente** — Probar el recorrido en dos equipos.
+
+[Captura del juego](devlog/mansion-sector.webp)
+
 ## 0.9.1 · La misma distancia en ocho direcciones · 2026-12-19 · Implementado
 
 El golpe directo a 0,90 m antes acertaba en vertical y fallaba en horizontal. Ahora falla en los ocho rumbos. La marcha mantiene 2,65 m/s.

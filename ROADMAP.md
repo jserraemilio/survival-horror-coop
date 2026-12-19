@@ -85,7 +85,14 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 
 - [x] Conversión común entre planta y pantalla. Movimiento, huellas, navegación, combate, percepción, interacción y rescate con distancias físicas coherentes.
 - [x] Pruebas en ocho rumbos, cruce del anexo y regresión ENet local.
-- [ ] Construcción modular de la mansión a partir de la base aprobada. La v0.10.0 sigue sin iniciar.
+
+## Implementado · 0.10.0
+
+- [x] Vestíbulo, pasillo, biblioteca y cuarto de servicio construidos con piezas reutilizables en la proyección aprobada.
+- [x] Escalera bidireccional y rellano alto con cambio de planta decidido por el anfitrión.
+- [x] Cámaras y recortes locales, sombras de linterna y rutas del infectado entre las estancias de planta baja.
+- [x] Recorrido en solitario, dos clientes ENet locales en plantas distintas, regresiones y capturas reales.
+- [ ] Evaluar el recorrido completo en dos equipos y decidir qué estancias ampliar.
 
 ## Siguiente prueba propuesta
 
@@ -97,5 +104,5 @@ Jugar en dos equipos en la misma red. Evaluar el retardo de J2, el tiempo que se
 
 - Legibilidad de la silueta detrás de muebles altos y precisión de los oclusores 2D a la altura de la mano.
 - Percepción de velocidad, intensidad del haz y comodidad del seguimiento de cámara.
-- Segunda estancia, primer puzle cooperativo y bucle de exploración. El orden depende de la prueba de red.
+- Primer puzle cooperativo y bucle de exploración. El orden depende de la prueba de red.
 - Animaciones definitivas, sonido, criaturas y progresión quedan para iteraciones futuras. Balancear daño, tiempos de ataque y distribución de recursos tras probar un recorrido completo.

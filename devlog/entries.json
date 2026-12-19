@@ -222,5 +222,18 @@
     "auto": "Verificados alcances, colisiones, navegación, rescate y ENet local.",
     "visual": "Sin ventanas en HEADLESS.",
     "pending": "Valorar el ritmo y el arco de ataque en partida."
+  },
+  {
+    "version": "0.10.0",
+    "date": "2026-12-19",
+    "status": "Jugable",
+    "title": "Primer sector modular de la mansión",
+    "text": "Vestíbulo, pasillo, biblioteca y servicio comparten materiales y piezas. Una escalera con fundido conecta con el rellano alto.",
+    "decision": "Las plantas se separan en el mundo 2D para conservar la proyección y permitir que cada jugador vea su planta.",
+    "auto": "Recorrido, navegación, sincronización entre plantas y regresiones ENet locales.",
+    "visual": "Capturas de las cinco zonas y sombra de puerta medida con la linterna.",
+    "pending": "Probar el recorrido en dos equipos.",
+    "image": "mansion-sector.webp",
+    "alt": "Vista isométrica de la planta baja con la escalera del vestíbulo y los accesos al pasillo, biblioteca y cuarto de servicio."
   }
 ]

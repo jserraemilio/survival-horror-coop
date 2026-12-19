@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = "note"
 title = "Nota del servicio"
-description = "Dejé la llave junto a la alfombra. Si oyes pasos en el rellano, no abras hasta que vuelvan a alejarse."
+description = "Dejé la llave junto a la alfombra. Si oyes pasos al otro lado, no abras hasta que vuelvan a alejarse."
 icon = ExtResource("2")
 category = "document"
 width = 2

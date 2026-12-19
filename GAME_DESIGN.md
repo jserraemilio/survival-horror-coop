@@ -8,7 +8,7 @@ La referencia de ritmo es Resident Evil. Queremos que cada desplazamiento tenga 
 
 ## Qué se puede jugar ahora
 
-Una o dos personas pueden recorrer el vestíbulo, dirigir su haz independientemente del movimiento, apagar la linterna, rodear los muebles y cruzar una puerta compartida. Cada una tiene su propia cámara. La acción contextual depende de la distancia y comprueba que ningún jugador ocupe el umbral antes de cerrar. El rellano permite volver a entrar. El prototipo tiene condiciones de derrota. La victoria sigue por definir.
+Una o dos personas pueden recorrer el vestíbulo, el pasillo, la biblioteca y el cuarto de servicio. Cada una tiene su cámara y dirige su haz independientemente del movimiento. La llave abre la puerta del pasillo. Antes de cerrar una puerta, el anfitrión comprueba que el umbral esté libre. El prototipo tiene condiciones de derrota. La victoria sigue por definir.
 
 El primer encuentro añade una pistola, munición limitada y una criatura lenta con visión, oído y ataque cercano. El jugador apunta manteniendo el botón derecho y se desplaza más despacio. La criatura recuerda durante unos segundos dónde vio u oyó a un jugador. En solitario, perder toda la vida provoca la derrota.
 
@@ -17,6 +17,12 @@ El disparo fija brevemente la orientación de la pose. La recarga visual sigue e
 La criatura anuncia el golpe al levantar el brazo, se compromete con una dirección y queda expuesta mientras recupera el equilibrio. El jugador puede apartarse con el movimiento habitual y ocultar el arco de aviso desde Opciones. Los impactos frenan brevemente su marcha. La intención es que la distancia ganada sirva para recargar, cambiar de posición o dejar espacio al compañero. En cooperativo, el anfitrión decide la fase del ataque y el invitado la usa para mostrar el fotograma correspondiente.
 
 La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El anfitrión conserva la partida si se marcha el invitado y sincroniza los recursos del suelo y la puerta. Falta validar la experiencia en dos equipos.
+
+## Plantas de la mansión
+
+La escalera del vestíbulo lleva a un rellano alto. **E** cambia de planta con un fundido breve, una vez que el anfitrión confirma que el desembarco está libre. Cada jugador ve la planta en la que se encuentra y ambos pueden separarse.
+
+El infectado actual recorre la planta baja por los pasos abiertos. Los disparos, la percepción, las recogidas y los rescates se resuelven en la planta correspondiente. El relieve de la escalera y la altura del vestíbulo se dibujan en 2D. La marcha y la colisión del personaje mantienen la misma escala en ambas plantas.
 
 ## Incapacitación y derrota
 

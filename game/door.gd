@@ -3,23 +3,34 @@ extends StaticBody2D
 const REACH := 57.0
 var is_open := false
 var locked := true
+var starts_locked := true
+var floor_id := 0
 
 
 func in_reach(actor: Node2D) -> bool:
-	return Ground.within(global_position, actor.global_position, REACH)
+	return actor.floor_id == floor_id and Ground.within(global_position, actor.global_position, REACH)
 
 
 func occupied() -> bool:
-	var half_size := Ground.unproject($Collision.shape.size) * 0.5
 	var actors := get_tree().get_nodes_in_group("players")
 	for creature in get_tree().get_nodes_in_group("creatures"):
 		if creature.health > 0:
 			actors.append(creature)
 	for actor in actors:
-		var feet := Ground.unproject(to_local(actor.global_position))
-		if feet.distance_to(feet.clamp(-half_size, half_size)) <= Ground.FEET_RADIUS + 1.0:
+		if actor.floor_id == floor_id and _blocks_feet(to_local(actor.global_position)):
 			return true
 	return false
+
+
+func _blocks_feet(at: Vector2) -> bool:
+	var half_size := Ground.unproject($Collision.shape.size) * 0.5
+	var feet := Ground.unproject(at)
+	return feet.distance_to(feet.clamp(-half_size, half_size)) <= Ground.FEET_RADIUS + 1.0
+
+
+func reset_door() -> void:
+	locked = starts_locked
+	set_open(false)
 
 
 func interact(actor: Node2D) -> String:
@@ -38,6 +49,11 @@ func set_open(value: bool) -> void:
 	is_open = value
 	$Collision.disabled = value
 	$Occluder.visible = not value
+	_pose_leaf()
+
+
+func _pose_leaf() -> void:
+	var value := is_open
 	# Fold the leaf against the right side of the recess.
 	$Leaf.position = Vector2(30, -10) if value else Vector2.ZERO
 	$Leaf.scale.x = 0.13 if value else 1.0

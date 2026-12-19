@@ -12,14 +12,18 @@ class FloorGrid extends AStarGrid2D:
 
 const CELL := 14.0
 const CLEARANCE := 10.0
-var floor_outline: PackedVector2Array
-var door: StaticBody2D
-var grids: Dictionary = {}
+var floor_regions: Array[PackedVector2Array] = []
+var doors: Array[StaticBody2D] = []
+var grid: FloorGrid
+var grid_doors := ""
 var probe := PhysicsShapeQueryParameters2D.new()
 
 func setup(outline: PackedVector2Array, entrance: StaticBody2D) -> void:
-	floor_outline = outline
-	door = entrance
+	setup_regions([outline], [entrance])
+
+func setup_regions(regions: Array[PackedVector2Array], entrances: Array[StaticBody2D]) -> void:
+	floor_regions = regions
+	doors = entrances
 	probe.shape = Ground.footprint(CLEARANCE)
 	probe.collision_mask = 1
 
@@ -35,11 +39,17 @@ func clear_path(from: Vector2, to: Vector2) -> bool:
 	probe.motion = to - from
 	return get_world_2d().direct_space_state.cast_motion(probe)[0] >= 0.999
 
+func door_state() -> String:
+	var state := ""
+	for entrance in doors:
+		state += "1" if entrance.is_open else "0"
+	return state
+
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
-	var opened: bool = door.is_open
-	if not grids.has(opened):
-		grids[opened] = _build_grid()
-	var grid: FloorGrid = grids[opened]
+	var state := door_state()
+	if grid == null or state != grid_doors:
+		grid = _build_grid()
+		grid_doors = state
 	var start := _nearest_cell(grid, from)
 	var finish := _nearest_cell(grid, to)
 	if not grid.region.has_point(start) or not grid.region.has_point(finish):
@@ -63,9 +73,10 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return PackedVector2Array()
 
 func _build_grid() -> FloorGrid:
-	var bounds := Rect2(floor_outline[0], Vector2.ZERO)
-	for vertex in floor_outline:
-		bounds = bounds.expand(vertex)
+	var bounds := Rect2(floor_regions[0][0], Vector2.ZERO)
+	for region in floor_regions:
+		for vertex in region:
+			bounds = bounds.expand(vertex)
 	var first := Vector2i((Ground.unproject(bounds.position) / CELL).floor())
 	var last := Vector2i((Ground.unproject(bounds.end) / CELL).ceil())
 	var grid := FloorGrid.new()
@@ -80,7 +91,11 @@ func _build_grid() -> FloorGrid:
 			var id := Vector2i(x, y)
 			var point := grid.get_point_position(id)
 			probe.transform = Transform2D(0.0, point)
-			var inside := Geometry2D.is_point_in_polygon(point, floor_outline)
+			var inside := false
+			for region in floor_regions:
+				if Geometry2D.is_point_in_polygon(point, region):
+					inside = true
+					break
 			grid.set_point_solid(id, not inside or not get_world_2d().direct_space_state.intersect_shape(probe, 1).is_empty())
 	return grid
 
