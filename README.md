@@ -79,6 +79,18 @@ ENet usa UDP 27841. Puedes añadir `--port=27900` después del rol en ambos equi
 
 ## Sala de calibración independiente
 
+Para la **prueba de ambiente con cámara de seguimiento** abre `tests/calibration/atmosphere.tscn` en Godot y pulsa F6. Desde la terminal, con los recursos importados, ejecuta
+
+```powershell
+.\play.bat res://tests/calibration/atmosphere.tscn
+```
+
+Cruza el hueco de la izquierda con WASD. Pulsa **G** sin moverte para comparar cuadrícula, materiales con luz neutra y ambiente nocturno. **F** activa la linterna en la vista nocturna. **H** alterna entre pared completa y recorte automático al entrar en el anexo. Prueba a pasar por delante y detrás de la mesa. El infectado sirve de referencia de escala. No hay combate ni red en esta prueba.
+
+La [prueba de ambiente](tests/calibration/verify_atmosphere.gd) se ejecuta con `& $godot --path . --headless --fixed-fps 60 --script res://tests/calibration/verify_atmosphere.gd`. Para medir la oclusión, cambiar la resolución y guardar capturas en `.godot/atm-*.png`, quita `--headless` y añade `-- --capture` con autorización gráfica. Los materiales se regeneran opcionalmente con `node tools/calibration.mjs` y una nueva importación.
+
+### Prueba inicial con cámara fija
+
 Ejecuta `.\play.bat res://tests/calibration/room.tscn` desde la raíz o abre la escena con F6 en Godot. Usa WASD, ratón, botón derecho para apuntar y F para alternar entre luz neutra y linterna. La cámara encuadra toda la sala. El infectado permanece en reposo y las puertas cerradas. Esta prueba no inicia combate ni sesión de red. El menú sigue abriendo el vestíbulo de la v0.9.0.
 
 Con los recursos importados, ejecuta `& $godot --path . --headless --fixed-fps 60 --script res://tests/calibration/verify.gd`. Para la comparación gráfica autorizada, quita `--headless` y añade `-- --capture` al final. Las dos vistas quedan en `.godot/original-hall.png` y `.godot/calibration.png`. La prueba también mide profundidad y sombra.

@@ -77,7 +77,9 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 ## Estudio de perspectiva sobre 0.9.0
 
 - [x] Sala de calibración aislada, dos orientaciones de puerta, muebles, cuadrícula y actores actuales. Verificados los ejes y los pivotes con la cámara de producción.
-- [ ] Aprobar la proyección, escala y lectura del espacio antes de modificar el vestíbulo o retomar la construcción modular.
+- [x] Proyección 2:1 aprobada provisionalmente. Conservados la cámara de producción y los atlas.
+- [x] Estudio con anexo transitable, tres vistas, seguimiento y recorte de pared. Medidos el escalado de ventana y el efecto de la física de pantalla.
+- [ ] Valorar el espacio con materiales y decidir cómo medir distancias antes de trasladar la prueba al vestíbulo y retomar la construcción modular.
 
 ## Siguiente prueba propuesta
 

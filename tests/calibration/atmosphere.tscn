@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://tests/calibration/room.tscn" id="1"]
+[ext_resource type="Script" path="res://tests/calibration/atmosphere.gd" id="2"]
+
+[node name="LightStudy" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Lights" type="Node2D" parent="."]
+
+[node name="Partition" type="Node2D" parent="."]
+z_index = 1

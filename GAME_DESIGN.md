@@ -36,6 +36,21 @@ La pistola ocupa 3 × 2, la munición 2 × 1, el botiquín 2 × 2, la llave 1 ×
 
 Abrir el inventario deja al personaje expuesto. Para compartir recursos, se puede soltar una pila o una porción separada sobre suelo libre. El anfitrión decide quién recoge primero, cuánto cabe y qué cambia de manos. La capacidad inicial, la curación y los límites de pila son provisionales. Queda por probar cómo afectan al ritmo y a las decisiones entre dos personas.
 
+## Medición de distancias · evaluación previa al mapa modular
+
+La escena de prueba conserva la física en pantalla. Un desplazamiento de pies (dx, dy) equivale en planta a `sqrt(dx² + 4 dy²) / 43` metros. La proyección acorta la profundidad y las distancias del juego siguen medidas en píxeles. La comparación usa los ejes de pantalla, no las diagonales simétricas de las paredes.
+
+| Magnitud | Horizontal | Vertical |
+|---|---:|---:|
+| Marcha a 114 px/s | 2,65 m/s | 5,30 m/s |
+| Alcance del golpe de 24 px | 0,56 m | 1,12 m |
+| Longitud máxima del rayo de 320 px | 7,44 m | 14,88 m |
+| Paso de la rejilla AStar de 14 px | 0,33 m | 0,65 m |
+
+El ensayo a 0,90 m con línea de visión despejada registra un golpe vertical y un fallo horizontal. La ruta esquiva la pared y cruza el paso, pero el coste, la holgura y el muestreo se calculan en pantalla. Esto puede favorecer recorridos en profundidad y afectar a pasos estrechos. La velocidad aparente en pantalla sigue siendo uniforme.
+
+**Propuesta pendiente.** Comparar la respuesta actual con distancias y velocidades medidas en planta antes de fijar anchos mínimos y equilibrar encuentros. Evaluar juntas las huellas, la navegación y las acciones de ambos actores. Cambiar solo el alcance dejaría el desplazamiento y la separación física con una escala diferente. No se han modificado los controles, el combate ni la red.
+
 ## Alcance confirmado para más adelante
 
 - Validar las partidas entre dos equipos y evaluar el retardo de los controles del invitado.

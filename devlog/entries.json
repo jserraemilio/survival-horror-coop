@@ -198,5 +198,18 @@
     "pending": "Aprobar las proporciones antes de ampliar la mansión.",
     "image": "calibracion-09.png",
     "alt": "Sala de prueba con suelo cuadriculado, puertas en dos ejes y los dos personajes junto a la mesa."
+  },
+  {
+    "version": "0.9.0-ambiente",
+    "date": "2026-12-19",
+    "status": "En revisión",
+    "title": "La perspectiva bajo la luz de la mansión",
+    "text": "La cámara sigue al superviviente entre dos salas. G alterna cuadrícula, materiales y ambiente para comparar el mismo encuadre.",
+    "decision": "Mantenemos la proyección aprobada provisionalmente y el vestíbulo original.",
+    "auto": "Verificados paso y navegación. A 0,90 m el golpe alcanza en vertical y falla en horizontal.",
+    "visual": "Revisados el recorte de pared, la mesa y cinco resoluciones.",
+    "pending": "Valorar la atmósfera y el sesgo de las distancias en pantalla.",
+    "image": "ambiente-09.png",
+    "alt": "El anexo abierto a la izquierda y la mesa a la luz de una vela junto a la ventana azulada."
   }
 ]

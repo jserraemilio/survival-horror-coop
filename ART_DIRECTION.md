@@ -17,7 +17,7 @@ Los dos supervivientes tienen proporciones adultas, ropa práctica y posturas te
 - Maderas pardas, empapelado sucio, granates apagados y latón envejecido. Reservar los tonos fríos para la oscuridad y la luz exterior.
 - De Holstin interesa el volumen del píxel iluminado, de Darkwood la incertidumbre fuera del haz y de Project Zomboid la lectura espacial de los objetos. Crear diseños originales.
 
-## Calibración geométrica · propuesta pendiente de aprobación
+## Calibración geométrica · proyección 2:1 aprobada provisionalmente
 
 La [sala independiente](tests/calibration/room.tscn) estudia cómo comparten ejes los cerramientos, el pavimento y los muebles en [Project Zomboid](https://projectzomboid.com/blog/content/uploads/2023/06/Hong-1024x469.png). De [Holstin](https://cdn.htmr.kr/uploads/news/03_2023-09-04-123922_myqp.jpg) interesa la separación de planos por luz y valor. El concepto original orienta la atmósfera. Las capturas externas y sus URL se guardan localmente en `references/external/`, fuera del juego y del repositorio.
 
@@ -42,6 +42,14 @@ y = 16 (u + v) − 43 cos(30°) z
 - Muros de 2,80 m de alto y 3/16 de baldosa de espesor (≈20 cm). Hoja de 1,25 baldosas por 2,15 m. Tablero a 78 cm, asiento a 49 cm y estantería de 2,12 m. Para orientar muebles usar giros de 90° en planta y proyectar después. Cada cara vertical comparte la base con su huella.
 - Ordenar por Y en los pies y en el centro de apoyo de los muebles exentos. La estantería adosada usa su extremo posterior. Los muros del fondo se dibujan detrás y los próximos se recortan conservando colisión y sombra. Evaluar por tramos cualquier pared larga transitable por ambos lados antes de ampliar el mapa.
 - El oclusor repite la huella a la altura de la mano (≈1,10 m) solo si el volumen alcanza ese plano. La mesa y las sillas bloquean el paso y dejan pasar el haz. Es una aproximación 2D con una altura de prueba.
+
+### Segunda prueba de perspectiva · pendiente de valoración
+
+La [variante con seguimiento](tests/calibration/atmosphere.tscn) hereda la proyección y las huellas de la sala neutra. Añade un anexo de 4 × 5 baldosas al otro lado de la puerta izquierda. Las tablas mantienen el mismo origen a ambos lados del umbral. El tabique baja al cruzar el plano medio de la pared con los pies. Mantiene sus colisiones y los oclusores laterales. El carácter abierto del paso y el recorte son específicos de esta prueba local.
+
+La cámara del superviviente conserva el zoom 1× y los 63 px de desplazamiento vertical. Se ampliaron los límites de seguimiento de la prueba. Con **G** se comparan las aristas sobre cuadrícula, las texturas en luz blanca y el contraste de los apliques, la vela y la ventana fría. **H** permite evaluar la ocultación completa desde el anexo. La luz de la ventana en el suelo es una proyección pintada. Las luces ambientales son fijas y la linterna proyecta sombras dinámicas.
+
+Los materiales originales de [tools/calibration.mjs](tools/calibration.mjs) se aplican sobre las caras proyectadas. El empapelado desgastado, las molduras, la veta y el tejido no determinan el tamaño de las huellas. En ventana, Godot conserva el encuadre 16:9 con bandas cuando hace falta. Se midió un cuadrado de 96 px lógicos a 1536 × 864, 1280 × 720, 1024 × 768, 1400 × 600 y 1137 × 711. En todos los casos coincidieron ancho y alto rasterizados. El área útil puede redondearse a píxeles enteros.
 
 ## Solución provisional del vestíbulo jugable
 

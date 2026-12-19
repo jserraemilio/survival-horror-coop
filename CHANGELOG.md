@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.9.0-ambiente · La perspectiva bajo la luz de la mansión · 2026-12-19 · En revisión
+
+La cámara sigue al superviviente entre dos salas. G alterna cuadrícula, materiales y ambiente para comparar el mismo encuadre.
+
+- **Decisión** — Mantenemos la proyección aprobada provisionalmente y el vestíbulo original.
+- **Pruebas automáticas** — Verificados paso y navegación. A 0,90 m el golpe alcanza en vertical y falla en horizontal.
+- **Revisión visual** — Revisados el recorte de pared, la mesa y cinco resoluciones.
+- **Pendiente** — Valorar la atmósfera y el sesgo de las distancias en pantalla.
+
+[Captura del juego](devlog/ambiente-09.png)
+
 ## 0.9.0-calibracion · Una cuadrícula para medir la perspectiva · 2026-12-19 · En revisión
 
 Una sala independiente permite comparar los dos actores con puertas, ventana y muebles bajo luz neutra.

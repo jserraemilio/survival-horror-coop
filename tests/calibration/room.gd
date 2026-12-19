@@ -38,13 +38,14 @@ func _ready() -> void:
 	creature.reset_encounter(project(Vector2(2.85, 2.3)))
 	creature.facing = Vector2(-1, 1)
 	set_light(false)
-	# Los dos huecos quedan cerrados, con hojas y colisiones propias.
+	# Cada variante decide qué hojas están cerradas.
 	for swap in [false, true]:
 		var start := 6.5 - DOOR / 2
 		var end := start + DOOR
 		var suffix := "V" if swap else "U"
 		_body("WallA" + suffix, _axis_rect(-THICK if swap else 0.0, start, swap), WALL)
-		_body("Door" + suffix, _axis_rect(start, end, swap), LINTEL)
+		if _closed_leaf(swap):
+			_body("Door" + suffix, _axis_rect(start, end, swap), LINTEL)
 		_body("WallB" + suffix, _axis_rect(end, SIDE, swap), WALL)
 		_body("Cut" + suffix, _axis_rect(-THICK, SIDE + THICK, swap, SIDE), WALL)
 	_body("Bookcase", SHELF, 2.12, _bookcase)
@@ -52,6 +53,9 @@ func _ready() -> void:
 	for i in CHAIRS.size():
 		var seat := Rect2(CHAIRS[i] - Vector2.ONE * 0.29, Vector2.ONE * 0.58)
 		_body("Chair%d" % i, seat, 0.99, _chair.bind(i < 2))
+
+func _closed_leaf(_swap: bool) -> bool:
+	return true
 
 func blocks_world_input() -> bool:
 	return false
