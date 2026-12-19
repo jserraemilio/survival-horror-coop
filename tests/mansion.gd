@@ -6,12 +6,13 @@ var session
 var actor: SurvivorPlayer
 var args := OS.get_cmdline_user_args()
 var capture := "--capture" in args
+var motion_capture := "--capture-motion" in args
 var failures := 0
 var child := 0
 
 
 func _initialize() -> void:
-	create_timer(42.0).timeout.connect(func():
+	create_timer(55.0).timeout.connect(func():
 		if child > 0 and OS.is_process_running(child):
 			OS.kill(child)
 		push_error("Tiempo agotado verificando la mansión")
@@ -53,10 +54,12 @@ func run() -> void:
 		await host()
 	elif "--local-client" in args:
 		await guest()
-	elif capture:
-		await gallery()
 	else:
 		await solo()
+		if capture:
+			await verify_depth()
+		if motion_capture:
+			await record_stairs()
 	print("Fallos mansión: ", failures)
 	quit(1 if failures else 0)
 
@@ -66,15 +69,37 @@ func tile(uv: Vector2, floor_id := 0) -> Vector2:
 
 
 func walk(uv: Vector2) -> void:
-	var target := tile(uv, actor.floor_id)
+	await walk_to(tile(uv, actor.floor_id))
+
+
+func walk_to(target: Vector2) -> void:
+	var camera := actor.get_node("Camera") as Camera2D
+	var frame_distance := 0.0
+	var camera_distance := 0.0
 	for i in 200:
 		var difference := target - actor.position
-		if Ground.distance(target, actor.position) < 6.5:
+		if Ground.distance(target, actor.position) < 5.0:
 			break
+		var before := camera.global_position
+		var feet := actor.position
 		actor.controls.emit(difference.normalized(), actor.direction, false, false)
 		await physics_frame
+		frame_distance = maxf(frame_distance, Ground.distance(feet, actor.position))
+		camera_distance = maxf(camera_distance, before.distance_to(camera.global_position))
 	actor.controls.emit(Vector2.ZERO, actor.direction, false, false)
-	check(Ground.distance(target, actor.position) < 11.0, "Caminar hasta " + str(uv))
+	check(Ground.distance(target, actor.position) < 9.0, "Caminar hasta %s" % target)
+	var margin := 2.0 if session.joined and not session.hosting else 0.0
+	check(frame_distance < 3.0 + margin and camera_distance < 4.0 + margin,
+		"Pies y cámara avanzan sin saltos (%.2f uds. / %.2f px por paso)" % [frame_distance, camera_distance])
+
+
+func hold(motion: Vector2, frames: int) -> void:
+	for i in frames:
+		actor.controls.emit(motion.normalized(), motion.normalized(), false, false)
+		await physics_frame
+	for i in 12:
+		actor.controls.emit(Vector2.ZERO, actor.direction, false, false)
+		await physics_frame
 
 
 func use() -> void:
@@ -85,6 +110,7 @@ func solo() -> void:
 	var entrance: StaticBody2D = hall.doors[0]
 	var library: StaticBody2D = hall.doors[1]
 	var enemy: CharacterBody2D = hall.enemy
+	await visibility_checks()
 	var nav: Node2D = enemy.navigation
 	var path: PackedVector2Array = nav.find_path(tile(Vector2(11.9, 0.3)), tile(Vector2(13.9, 7.7)))
 	check(path.is_empty() or Ground.distance(path[-1], tile(Vector2(13.9, 7.7))) > 25,
@@ -128,12 +154,31 @@ func solo() -> void:
 	await walk(Vector2(8.35, 3.48))
 	await walk(Vector2(8.35, 4.8))
 	await walk(Vector2(6.60, 4.70))
-	var lower_camera := actor.get_node("Camera") as Camera2D
 	use()
-	await ticks(2)
-	check(actor.floor_id == 1 and hall.rendered_floor == 1 and not hall.floors[0].visible
-		and not enemy.visible and lower_camera.limit_left > 3000,
-		"Escalera, cámara y ocultación cambian en el mismo salto")
+	check(actor.floor_id == 0, "E deja al actor en el pie de la escalera")
+	await walk_to(tile(Vector2(6.60, 2.45)))
+	await hold(Vector2.ZERO, 12)
+	var stopped := actor.position
+	var elevation := actor.render_offset
+	await hold(Vector2.ZERO, 16)
+	check(actor.floor_id == Ground.STAIR_FLOOR and actor.position == stopped and actor.render_offset == elevation,
+		"Los pies se mantienen en el peldaño al soltar WASD")
+	check(elevation.y < -30.0 and elevation.y > -65.0, "El primer tramo gana altura sobre Ground")
+	if capture:
+		await screenshot("101-escalera")
+	await hold(hall.stair.foot - hall.stair.head, 21)
+	check(actor.floor_id == Ground.STAIR_FLOOR and actor.render_offset.y > elevation.y + 8.0,
+		"El jugador cambia de sentido antes de completar el tramo")
+	await hold(Ground.TILE_U, 42)
+	check(hall.stair.in_lane(actor.position) and hall.stair.along(actor.position) > 0.25,
+		"La huella permanece dentro de la barandilla al empujar de lado")
+	await hold(-Ground.TILE_U, 70)
+	check(actor.floor_id == Ground.STAIR_FLOOR and hall.stair.in_lane(actor.position),
+		"La barandilla opuesta también contiene la huella")
+	await walk_to(tile(Vector2(6.60, 2.3)))
+	await walk_to(tile(Vector2(1.60, 3.50), 1))
+	check(actor.floor_id == 1 and not hall.floors[0].visible
+		and not enemy.visible and hall.floors[1].visible, "El rellano enlaza físicamente con el último peldaño")
 	var feet := actor.position
 	check(hall.contains_floor(feet, 1) and not hall.contains_floor(feet, 0)
 		and hall.scene_items.nearest(actor) == 0 and hall.nearest_door(actor) < 0,
@@ -141,11 +186,12 @@ func solo() -> void:
 	await walk(Vector2(3.0, 2.4))
 	var inventory := actor.combat.inventory
 	session.inventory_operation("drop", inventory.equipped, Vector2i.ZERO, false, 0)
+	await ticks(2)
 	var loot: Dictionary = hall.scene_items.rows.values()[-1]
 	check(loot.floor == 1 and hall.scene_items.markers[loot.id].visible, "Soltar en el suelo de arriba")
 	await walk(Vector2(1.6, 3.20))
-	use()
-	await ticks(2)
+	await walk_to(tile(Vector2(6.6, 4.62)))
+	await ticks(3)
 	check(actor.floor_id == 0 and not hall.scene_items.markers[loot.id].visible and not hall.floors[1].visible,
 		"Bajar oculta el rellano y sus objetos")
 	# Mismas coordenadas para probar las barreras lógicas al margen de la separación espacial.
@@ -166,6 +212,48 @@ func solo() -> void:
 	check(not session.survival.can_revive(actor, downed), "El rescate exige compartir planta")
 	actor.floor_id = 0
 	downed.queue_free()
+	actor.arrive(0, tile(Vector2(6.6, 4.63)))
+	await hold(Vector2(1, -1), 117)
+	check(actor.floor_id == 1, "W+D sube el tramo con el rumbo diagonal de teclado")
+	await hold(Vector2(-1, 1), 126)
+	check(actor.floor_id == 0, "S+A baja el tramo con el rumbo diagonal de teclado")
+
+
+func visibility_checks() -> void:
+	var library: StaticBody2D = hall.doors[1]
+	var center := tile(Vector2(11.98, 0.85))
+	var side := tile(Vector2(15.05, 0.1))
+	var camera := actor.get_node("Camera") as Camera2D
+	session.set_physics_process(false)
+	actor.arrive(0, tile(Vector2(11.98, 3.82)))
+	actor.face((center - actor.position).normalized())
+	camera.force_update_scroll()
+	await ticks(15)
+	hall.refresh_view()
+	check(not hall.point_visible(center, 0) and not hall.enemy.visible
+		and not hall.scene_items.markers[5].visible, "La biblioteca cerrada oculta suelo, criatura y recursos")
+	if capture:
+		await screenshot("101-puerta-cerrada")
+	library.set_open(true)
+	await ticks(16)
+	hall.refresh_view()
+	check(hall.point_visible(center, 0) and not hall.point_visible(side, 0),
+		"El vano abierto revela solo la franja visible desde el pasillo")
+	if capture:
+		await screenshot("101-puerta-abierta")
+	actor.arrive(0, tile(Vector2(11.98, 0.90)))
+	await ticks(8)
+	hall.refresh_view()
+	check(hall.point_visible(side, 0) and hall.scene_items.markers[5].visible,
+		"Al entrar se descubren los laterales y los recursos de la biblioteca")
+	actor.arrive(0, tile(Vector2(11.98, 3.82)))
+	library.set_open(false)
+	await ticks(3)
+	hall.refresh_view()
+	hall.feedback(hall.enemy.position, "hit")
+	var flash := hall.combat_feedback.get_child(0) as Polygon2D
+	check(flash != null and not flash.visible, "Un impacto oculto no dibuja el destello a través de la puerta")
+	session.set_physics_process(true)
 
 
 func host() -> void:
@@ -180,29 +268,49 @@ func host() -> void:
 	check(child > 0, "Abrir el invitado local de la mansión")
 	if not await until(func(): return session.joined, "ENet conecta ambos clientes"):
 		return
-	hall.enemy.reset_encounter(hall.enemy.position + Vector2(6, 0))
 	hall.doors[0].locked = false
 	hall.doors[0].set_open(true)
-	var stair = hall.stairs[0]
-	session.other.arrive(0, stair.foot)
-	if not await until(func(): return session.other.floor_id == 1, "El anfitrión confirma la subida de J2"):
+	actor.arrive(0, tile(Vector2(5.45, 4.65)))
+	session.other.arrive(0, tile(Vector2(6.6, 4.65)))
+	var stair = hall.stair
+	if not await until(func(): return (session.other.floor_id == Ground.STAIR_FLOOR
+		and stair.progress(session.other.position) > 0.28), "El anfitrión ve a J2 subir peldaños"):
+		return
+	check(session.other.visible and session.other.render_offset.y < -15.0,
+		"J2 está visible y elevado desde el vestíbulo")
+	if capture:
+		await screenshot("101-coop-escalera")
+	if not await until(func(): return session.other.floor_id == 1, "J2 llega andando a la planta alta"):
 		return
 	await ticks(6)
-	check(actor.floor_id == 0 and hall.rendered_floor == 0 and not session.other.visible
+	check(actor.floor_id == 0 and not session.other.visible and not hall.floors[1].visible
 		and not session.other.get_node("Camera").enabled and root.get_camera_2d() == actor.get_node("Camera"),
 		"J1 sigue abajo con cámara local y J2 oculto")
-	if capture:
-		await screenshot("coop-j1")
 	if not await until(func(): return hall.scene_items.rows.values()[-1].floor == 1, "J2 suelta recursos arriba"):
 		return
 	var dropped: Dictionary = hall.scene_items.rows.values()[-1]
 	check(not hall.scene_items.markers[dropped.id].visible, "El recurso de J2 está oculto para J1")
-	actor.arrive(0, stair.lower_arrival)
-	if not await until(func(): return not session.other.torch.visible, "J2 confirma el bloqueo de la salida inferior"):
+	if not await until(func(): return (session.other.floor_id == Ground.STAIR_FLOOR
+		and stair.progress(session.other.position) < 0.44), "J2 desciende hacia el desembarco inferior"):
 		return
+	var down_tile: Vector2 = hall.floors[0].tile_at(session.other.position)
+	actor.arrive(0, tile(Vector2(down_tile.x, 4.16)))
+	if not await until(func(): return (session.other.floor_id == Ground.STAIR_FLOOR
+		and stair.progress(session.other.position) < 0.15), "J2 baja hasta el pie ocupado"):
+		return
+	await ticks(22)
+	var blocked: Vector2 = session.other.position
+	await ticks(12)
+	check(session.other.floor_id == Ground.STAIR_FLOOR
+		and stair.along(blocked) - stair.along(session.other.position) < 0.12
+		and Ground.distance(actor.position, session.other.position) > 17.0,
+		"El cuerpo de J1 bloquea el avance y las huellas siguen separadas")
 	actor.arrive(0, tile(Vector2(11.98, 2.85)))
+	hall.doors[0].set_open(false)
 	use()
-	check(hall.doors[1].is_open, "J1 abre la segunda puerta mientras J2 está arriba")
+	hall.refresh_view()
+	check(hall.doors[1].is_open and not session.other.visible,
+		"J1 abre la segunda puerta desde otra estancia con J2 fuera de su línea de visión")
 	if not await until(func(): return session.other.floor_id == 0, "J2 regresa cuando la salida queda libre"):
 		return
 	await until(func(): return not OS.is_process_running(child), "El invitado termina la comprobación")
@@ -212,90 +320,38 @@ func host() -> void:
 
 func guest() -> void:
 	if not await until(func(): return (session.has_snapshot and session.inventory_synced
-		and hall.doors[0].is_open and hall.stair_near(actor) == 0), "El invitado recibe escena, puerta y peldaños"):
+		and hall.doors[0].is_open), "J2 recibe escena, puerta e inventario"):
 		return
-	use()
-	if not await until(func(): return actor.floor_id == 1 and hall.rendered_floor == 1, "Cambio de planta replicado a J2"):
+	var spawn := tile(Vector2(6.6, 4.65))
+	if not await until(func(): return Ground.distance(spawn, actor.position) < 1.0,
+		"J2 ha interpolado la posición inicial antes de medir la marcha"):
 		return
-	check(not session.other.visible and not hall.enemy.visible and root.get_camera_2d() == actor.get_node("Camera")
-		and actor.position == actor.target, "Vista superior independiente y llegada sin interpolar entre plantas")
+	await walk_to(tile(Vector2(6.6, 2.45)))
+	check(actor.floor_id == Ground.STAIR_FLOOR and actor.render_offset.y < -28.0
+		and session.other.visible, "J2 ve a J1 desde los peldaños y replica su propia altura")
+	await walk_to(tile(Vector2(1.60, 3.50), 1))
+	await ticks(10)
+	check(actor.floor_id == 1 and not session.other.visible and not hall.enemy.visible
+		and root.get_camera_2d() == actor.get_node("Camera"), "J2 ve el rellano con cámara independiente")
 	if capture:
-		await ticks(22)
-		await screenshot("coop-j2")
+		await screenshot("101-coop-rellano")
 	session.inventory_operation("drop", actor.combat.inventory.equipped, Vector2i.ZERO, false, 0)
-	await until(func(): return hall.scene_items.rows.values()[-1].floor == 1, "El invitado recibe su objeto de planta 1")
+	await until(func(): return hall.scene_items.rows.values()[-1].floor == 1, "J2 recibe su objeto de planta 1")
+	await walk_to(tile(Vector2(1.60, 3.85), 1))
+	var motion: Vector2 = (hall.stair.foot - hall.stair.head).normalized()
+	for i in 235:
+		actor.controls.emit(motion, motion, false, false)
+		await physics_frame
+		if actor.floor_id == 0:
+			break
+	actor.controls.emit(Vector2.ZERO, motion, false, false)
+	check(actor.floor_id == 0, "J2 vuelve a pie")
+	await until(func(): return hall.doors[1].is_open, "J2 recibe el cambio de puerta")
 	await ticks(20)
-	use()
-	await ticks(24)
-	check(actor.floor_id == 1, "La escalera espera si J1 ocupa la salida inferior")
-	actor.controls.emit(Vector2.ZERO, Vector2.RIGHT, true, false)
-	if not await until(func(): return hall.doors[1].is_open, "La segunda puerta cambia también desde otra planta"):
-		return
-	use()
-	await until(func(): return actor.floor_id == 0 and hall.rendered_floor == 0, "El invitado regresa a planta baja")
-	await ticks(6)
-	check(hall.enemy.visible and hall.enemy.health == hall.enemy.max_health
-		and hall.enemy.position.distance_to(hall.enemy.replica_target) < 12.0, "La criatura de planta baja sigue replicada")
-	await ticks(20)
+	check(not hall.enemy.visible and hall.enemy.health == hall.enemy.max_health
+		and hall.enemy.position.distance_to(hall.enemy.replica_target) < 12.0,
+		"La criatura oculta conserva su simulación y réplica")
 	session.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
-
-
-func gallery() -> void:
-	root.size = Vector2i(1152, 648)
-	var camera := actor.get_node("Camera") as Camera2D
-	var views := [
-		["vestibulo", 0, Vector2(4.55, 4.55), Vector2(1, -0.26)],
-		["pasillo", 0, Vector2(13.06, 3.6), Vector2(1, -0.03)],
-		["biblioteca", 0, Vector2(12.1, 0.25), Vector2(0.65, -0.45)],
-		["servicio", 0, Vector2(14.4, 7.25), Vector2.LEFT],
-		["rellano", 1, Vector2(1.6, 3.1), Vector2(1, -0.13)],
-	]
-	session.set_physics_process(false)
-	hall.doors[0].locked = false
-	hall.doors[0].set_open(true)
-	hall.doors[1].set_open(true)
-	for view in views:
-		actor.arrive(view[1], tile(view[2], view[1]))
-		actor.face(view[3])
-		hall.refresh_view()
-		camera.force_update_scroll()
-		await ticks(23)
-		await screenshot(view[0])
-	await verify_rendered_shadows()
-	await verify_depth()
-	actor.arrive(0, tile(Vector2(8.7, 3.2)))
-	hall.refresh_view()
-	camera.zoom = Vector2.ONE * 0.73
-	camera.force_update_scroll()
-	await ticks(25)
-	await screenshot("sector")
-
-
-func verify_rendered_shadows() -> void:
-	var entrance: StaticBody2D = hall.doors[1]
-	var light_target := tile(Vector2(11.98, 0.65)) + SurvivorPlayer.AIM_ORIGIN
-	actor.arrive(0, tile(Vector2(11.98, 3.38)))
-	actor.face((light_target - actor.position - SurvivorPlayer.AIM_ORIGIN).normalized())
-	hall.refresh_view()
-	entrance.set_open(false)
-	await ticks(22)
-	await RenderingServer.frame_post_draw
-	var with_shadow := root.get_texture().get_image()
-	var occluder: LightOccluder2D = entrance.get_node("Occluder")
-	occluder.hide()
-	await ticks(3)
-	await RenderingServer.frame_post_draw
-	var without_shadow := root.get_texture().get_image()
-	var center := Vector2i(root.get_final_transform() * root.get_canvas_transform() * light_target)
-	var changed := 0
-	for x in range(-18, 19):
-		for y in range(-18, 19):
-			var pixel := center + Vector2i(x, y)
-			if without_shadow.get_pixelv(pixel).get_luminance() - with_shadow.get_pixelv(pixel).get_luminance() > 0.055:
-				changed += 1
-	check(changed > 100, "El oclusor de puerta reduce la luz de la linterna en la imagen (%d píxeles)" % changed)
-	entrance.set_open(true)
-
 
 func verify_depth() -> void:
 	var chair: Node2D = hall.floors[0].objects.get_node("Settee")
@@ -338,4 +394,32 @@ func visible_actor_pixels() -> int:
 
 func screenshot(name: String) -> void:
 	await RenderingServer.frame_post_draw
-	check(root.get_texture().get_image().save_webp("res://.godot/mansion-" + name + ".webp") == OK, "Captura " + name)
+	check(root.get_texture().get_image().save_webp("res://.godot/mansion-" + name + ".webp", true, 0.90) == OK,
+		"Captura " + name)
+
+
+func record_stairs() -> void:
+	session.set_physics_process(false)
+	root.size = Vector2i(1152, 648)
+	actor.arrive(0, tile(Vector2(6.6, 4.63)))
+	hall.refresh_view()
+	await ticks(6)
+	var folder := "res://.godot/mansion-101-motion"
+	DirAccess.make_dir_recursive_absolute(folder)
+	var frame := 0
+	var reached_landing := false
+	var uphill := Vector2(1, -1).normalized()
+	for leg in [[uphill, 117], [Vector2.ZERO, 19], [-uphill, 126], [Vector2.ZERO, 15]]:
+		for i in int(leg[1]):
+			actor.controls.emit(leg[0], uphill if leg[0].is_zero_approx() else leg[0], false, false)
+			await physics_frame
+			reached_landing = reached_landing or actor.floor_id == 1
+			if i % 4 == 0:
+				await RenderingServer.frame_post_draw
+				var shot := root.get_texture().get_image()
+				shot.resize(640, 360, Image.INTERPOLATE_LANCZOS)
+				if shot.save_png("%s/%04d.png" % [folder, frame]) != OK:
+					check(false, "Guardar fotograma animado")
+					return
+				frame += 1
+	check(frame > 50 and reached_landing and actor.floor_id == 0, "Grabación de la subida y la bajada")

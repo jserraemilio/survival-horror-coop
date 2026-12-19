@@ -26,8 +26,8 @@ static func _entrance(floor: FLOOR, doors: Array[StaticBody2D]) -> void:
 	floor.rug(Rect2(1.7, 2.1, 3.65, 5.2))
 	floor.wall(Vector2.ZERO, U, 5.4, [[1.05, 2.1, 1.03, 2.39, ART.WINDOW],
 		[4.45, 0.0, 1.94, 1.94, ART.SCONCE]], 3.52, Color.WHITE, false, true)
-	floor.wall(Vector2(5.4, 0), U, 3.6, [[0.38, 1.65, 2.85, 4.32, ART.STAIR_OPENING],
-		[2.62, 0.0, 1.94, 1.94, ART.SCONCE]], 4.55, Color.WHITE, false, true)
+	floor.wall(Vector2(5.4, 0), U, 3.6, [[2.62, 0.0, 1.94, 1.94, ART.SCONCE]],
+		2.8, Color.WHITE, false, true)
 	floor.wall(Vector2.ZERO, V, 8, [[2.55, 1.44, 1.10, 2.35, ART.PICTURE],
 		[5.72, 0.0, 1.98, 1.98, ART.SCONCE]], 3.52, Color.WHITE, false, true)
 	floor.corner(Vector2.ZERO, 3.52)

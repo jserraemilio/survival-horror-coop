@@ -9,7 +9,6 @@ const PICTURE := preload("res://art/calibration/coast.png")
 const LEAF := preload("res://art/calibration/leaf.png")
 const SCONCE := preload("res://art/calibration/sconce.png")
 const STONE := preload("res://art/mansion/stone.png")
-const STAIR_OPENING := preload("res://art/mansion/stair-opening.png")
 const WOOD := Color("75533b")
 const TRIM := Color("4c372d")
 

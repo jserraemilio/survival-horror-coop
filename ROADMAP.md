@@ -94,6 +94,13 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 - [x] Recorrido en solitario, dos clientes ENet locales en plantas distintas, regresiones y capturas reales.
 - [ ] Evaluar el recorrido completo en dos equipos y decidir qué estancias ampliar.
 
+## Implementado · 0.10.1
+
+- [x] Tramo transitable con WASD, barandillas físicas, cotas de los peldaños y cámara continua.
+- [x] Vista por jugador a través de vanos abiertos. Ocultación local de suelo, mobiliario, actores, recursos y efectos.
+- [x] Pruebas de parada, inversión, colisiones y separación por estancia o planta en ENet local.
+- [ ] Valorar el ritmo de exploración y la legibilidad al cruzarse en la escalera desde dos equipos.
+
 ## Siguiente prueba propuesta
 
 El menú de opciones permite reiniciar el encuentro en solitario o desde la ventana del anfitrión en cooperativo. La acción restaura la escena y conserva la conexión y el audio local.

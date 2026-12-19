@@ -10,6 +10,13 @@ const TILE_U := Vector2(32, 32) * PROJECTION
 const TILE_V := Vector2(-32, 32) * PROJECTION
 const TILES := Transform2D(TILE_U, TILE_V, Vector2.ZERO)
 const UP_PER_METER := Vector2.UP * (UNITS_PER_METER * cos(PI / 6))
+const STAIR_FLOOR := 2
+const ENEMY_BARRIER := 16
+
+
+static func solid_mask(floor_id: int) -> int:
+	# Cada superficie transitable tiene una capa de física.
+	return 1 << (floor_id + 1) if floor_id > 0 else 1
 
 
 static func project(world: Vector2) -> Vector2:

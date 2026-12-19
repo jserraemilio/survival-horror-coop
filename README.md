@@ -24,7 +24,7 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 | W, A, S, D | Caminar según los ejes de pantalla. Combina dos para ir en diagonal. |
 | Ratón | Orientar al personaje y apuntar la linterna. |
 | F | Apagar o encender el haz. |
-| E | Recoger, usar una puerta o subir y bajar por la escalera cuando aparezca el aviso. |
+| E | Recoger, usar una puerta o mantener para reanimar al compañero. |
 | Botón derecho del ratón | Mantener para apuntar y caminar más despacio. |
 | Botón izquierdo | Disparar mientras se apunta. |
 | R | Recargar con munición del inventario. Si estás arrastrando un objeto, lo gira. |
@@ -50,7 +50,9 @@ La criatura puede rodear muebles y pasar por las puertas abiertas de la planta b
 
 Los tiempos, el alcance, el desplazamiento del ataque y la reacción al disparo se pueden ajustar en [enemy.tscn](game/enemy.tscn). Los ajustes de pistola están en el nodo Combat de [player.tscn](game/player.tscn). El balance y los efectos siguen siendo provisionales.
 
-La cámara sigue al personaje local en su planta. Acércate al pie o a la cabecera de la escalera y pulsa **E** para cambiar de planta. Si el desembarco está ocupado, el aviso te pide que esperes.
+Sube y baja la escalera del vestíbulo con **WASD**, siguiendo la diagonal de los peldaños. Puedes parar o dar la vuelta en el tramo. Quién ocupa un escalón o un desembarco influye en el paso de su compañero. La cámara acompaña la marcha y el rellano empieza a verse durante la subida.
+
+Acércate a la puerta de la biblioteca desde el pasillo. Cerrada, oculta la estancia. Ábrela y haz unos pasos a cada lado del vano para ver cómo cambia el interior visible. La criatura y los recursos siguen activos aunque queden fuera de la vista.
 
 ## Inventario y recursos
 
@@ -64,7 +66,7 @@ Mientras el inventario está abierto, la partida sigue y la criatura puede acerc
 
 Haz doble clic en `play-coop.bat`. El anfitrión (J1, ámbar) aparece a la izquierda y el invitado (J2, azul) a la derecha. Espera a que ambas ventanas indiquen **2/2 · Conectados**. Haz clic en una ventana para controlarla o alterna con Alt + Tab. El triángulo marca a tu personaje. Con un teclado y un ratón se juega por turnos de control.
 
-Prueba a dejar a J1 en el vestíbulo mientras J2 sube y suelta una pistola. El objeto aparece en el suelo del rellano. Sube con J1 y recógelo desde su ventana. Comprueba su cargador al equiparla. Puedes cerrar las ventanas por separado. El anfitrión puede seguir jugando si sale J2 y conserva en memoria el inventario y la vida de ese puesto hasta el reinicio del encuentro. Para volver a añadir al invitado local ejecuta `.\play.bat -- --local-client`. Si se pierde el anfitrión, el invitado puede pulsar **R** cuando el anfitrión vuelva a estar disponible.
+Deja a J1 en el vestíbulo mientras J2 sube con WASD. Desde J1 se ve el ascenso. En el rellano, suelta la pistola con J2 y comprueba que queda oculta para J1. Sube con J1, recógela y comprueba su cargador. Repite con una puerta cerrada entre ambos y observa cómo cambia la vista al abrirla y acercarte al vano. Puedes cerrar las ventanas por separado. El anfitrión conserva en memoria el inventario y la vida de J2 hasta el reinicio. Para volver a añadir al invitado local ejecuta `.\play.bat -- --local-client`. Si se pierde el anfitrión, el invitado puede pulsar **R** cuando vuelva a estar disponible.
 
 La pareja local usa solo `127.0.0.1`. Para probar entre dos equipos de una red de confianza, usa la misma versión en ambos y ejecuta estos comandos por separado desde la raíz. Sustituye la IP de ejemplo por la del anfitrión.
 
@@ -101,7 +103,7 @@ Si tienes Blender, puedes verificar la [proyección aprobada](ART_DIRECTION.md) 
 
 [Ground](game/ground.gd) usa 43 unidades de planta por metro. Para una posición o un desplazamiento, `Ground.project(p)` devuelve píxeles lógicos y `Ground.unproject(p)` recupera la planta. Para situar baldosas usa `Ground.TILES * Vector2(u, v)`. La altura se añade aparte con `Ground.UP_PER_METER`.
 
-- Conserva las posiciones de los pies, las velocidades de los nodos y los mensajes ENet en coordenadas proyectadas. El anfitrión resuelve el movimiento. La réplica interpola las posiciones recibidas.
+- Conserva las posiciones físicas de los pies, las velocidades y los mensajes ENet en coordenadas proyectadas. El anfitrión resuelve el movimiento. La réplica interpola la misma trayectoria entre plantas. Las posiciones visuales añaden la alzada del peldaño y la cámara sigue la pendiente continua.
 - Usa `Ground.distance(a, b)` y `Ground.within(a, b, alcance)` entre puntos proyectados. Para avanzar o lanzar un rayo según un rumbo de pantalla usa `Ground.along(rumbo, longitud)`. Los alcances del inspector están en unidades de planta.
 - Godot barre polígonos de 32 lados que aproximan las huellas circulares proyectadas. `Ground.move` resuelve el deslizamiento en planta. A* usa celdas de 14 × 14 unidades, proyectadas a 14 × 7 px, y comprueba los tramos contra los obstáculos.
 
@@ -110,12 +112,12 @@ La [comparativa de distancias](GAME_DESIGN.md#distancias-en-planta--091) recoge 
 ## Ampliar la mansión
 
 1. En [layout.gd](game/mansion/layout.gd), añade una llamada a `room` con un `Rect2` en la cuadrícula de baldosas, su nombre y su textura. Usa `U` y `V` para los tramos. El plano actual da un ejemplo de cada tipo de acceso.
-2. En un límite compartido, dibuja el muro una vez y reserva el ancho del vano entre dos tramos. Coloca `arch` para un paso abierto o añade la pieza devuelta por `door` a la lista de puertas. El orden de esa lista es el mismo en ambos clientes. Ajusta tramos, remates, ventanas y apliques en la misma cuadrícula.
+2. En un límite compartido, dibuja el muro una vez y reserva el ancho del vano entre dos tramos. Coloca `arch` para un paso abierto o añade la pieza devuelta por `door` a la lista de puertas. El orden de esa lista es el mismo en ambos clientes. Los muros y las hojas cerradas alimentan la vista local de [room_visibility.gd](game/mansion/room_visibility.gd).
 3. Reutiliza `furniture`, `crates`, `rug` y `light` de [floor.gd](game/mansion/floor.gd). Ajusta la huella a los pies del mueble y comprueba su altura para el oclusor. La planta incorpora las salas a la región que usa A*.
-4. Para añadir una planta, asígnale un identificador y una traslación en [mansion.gd](game/mansion/mansion.gd). Reserva suficiente separación en el mundo 2D para la geometría, los haces y las consultas de ambas plantas. Reutiliza [stair_link.gd](game/mansion/stair_link.gd) con un extremo por planta y deja libres ambos desembarcos. Si colocas enemigos en una nueva planta, dales su propia región de navegación.
+4. Alinea ambos extremos de [stair_link.gd](game/mansion/stair_link.gd) en la misma planta proyectada. [mansion.gd](game/mansion/mansion.gd) coloca el rellano a partir del último peldaño y eleva su dibujo. Las dos plantas y el tramo tienen capas físicas propias. Al ampliar el sector, reserva una capa y una región de navegación para cada nueva superficie transitable.
 5. Recorre el vano desde ambos lados con y sin linterna, comprueba los pies delante y detrás del mobiliario y repite desde la cámara del invitado.
 
-[Vista general](devlog/mansion-sector.webp) · [Vestíbulo](devlog/mansion-vestibulo.webp) · [Pasillo](devlog/mansion-pasillo.webp) · [Biblioteca](devlog/mansion-biblioteca.webp) · [Servicio](devlog/mansion-servicio.webp) · [Rellano](devlog/mansion-rellano.webp) · Cooperativo [J1](devlog/mansion-coop-j1.webp) y [J2](devlog/mansion-coop-j2.webp)
+[Peldaños](devlog/mansion-101-escalera.webp) · Biblioteca con [puerta cerrada](devlog/mansion-101-puerta-cerrada.webp) y [puerta abierta](devlog/mansion-101-puerta-abierta.webp) · Cooperativo desde [J1 en el vestíbulo](devlog/mansion-101-coop-escalera.webp) y [J2 en el rellano](devlog/mansion-101-coop-rellano.webp)
 
 El [vestíbulo original](game/hall.tscn) se puede ejecutar con `.\play.bat res://game/hall.tscn` y sigue siendo el escenario de las pruebas de regresión.
 
@@ -148,7 +150,7 @@ Para verificar la cámara, repite el recorrido a frecuencias de render diferente
 foreach ($fps in 60,120,144) { & $godot --path . --headless --fixed-fps $fps --script res://tests/camera.gd }
 ```
 
-Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La prueba `check` mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La prueba `camera` mide el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. Las variantes de inventario guardan capturas de la cuadrícula, el arrastre y cada jugador en `.godot/`. La prueba gráfica de la mansión mide la sombra de la puerta y guarda `.godot/mansion-*.webp`.
+Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La prueba `check` mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La prueba `camera` mide el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. La prueba de la mansión compara la biblioteca con la puerta abierta y cerrada, verifica el orden de profundidad y guarda `.godot/mansion-101-*.webp`. Añade `--capture-motion` para guardar fotogramas de la subida y la bajada.
 
 ```powershell
 & $godot --path . --script res://tests/mansion.gd -- --capture

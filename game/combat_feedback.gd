@@ -3,12 +3,12 @@ extends Node2D
 const RATE := 22050
 var sounds: Dictionary = {}
 
-func play(at: Vector2, kind: String, direction := Vector2.RIGHT) -> void:
+func play(at: Vector2, kind: String, direction := Vector2.RIGHT, sight := Callable()) -> void:
 	match kind:
 		"shot":
-			_flash(at, direction.angle(), [Vector2(-3,0), Vector2(9,-4), Vector2(17,0), Vector2(6,4)], Color("fff1bd"), 0.075)
+			_flash(at, direction.angle(), [Vector2(-3,0), Vector2(9,-4), Vector2(17,0), Vector2(6,4)], Color("fff1bd"), 0.075, sight)
 		"hit", "damage":
-			_flash(at, 0.0, [Vector2(-7,-2), Vector2(0,-7), Vector2(6,-1), Vector2(2,5)], Color("da7856"), 0.14)
+			_flash(at, 0.0, [Vector2(-7,-2), Vector2(0,-7), Vector2(6,-1), Vector2(2,5)], Color("da7856"), 0.14, sight)
 	if DisplayServer.get_name() == "headless":
 		return
 	if not sounds.has(kind):
@@ -21,7 +21,7 @@ func play(at: Vector2, kind: String, direction := Vector2.RIGHT) -> void:
 	voice.finished.connect(voice.queue_free)
 	voice.play()
 
-func _flash(at: Vector2, angle: float, points: PackedVector2Array, tint: Color, duration: float) -> void:
+func _flash(at: Vector2, angle: float, points: PackedVector2Array, tint: Color, duration: float, sight: Callable) -> void:
 	var flash := Polygon2D.new()
 	flash.position = to_local(at)
 	flash.rotation = angle
@@ -32,8 +32,12 @@ func _flash(at: Vector2, angle: float, points: PackedVector2Array, tint: Color, 
 	flash.material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	flash.add_to_group("combat_effects")
 	add_child(flash)
+	if sight.is_valid():
+		flash.visible = sight.call()
 	var fade := flash.create_tween()
 	fade.tween_property(flash, "modulate:a", 0.0, duration)
+	if sight.is_valid():
+		fade.parallel().tween_method(func(_t: float): flash.visible = sight.call(), 0.0, 1.0, duration)
 	fade.tween_callback(flash.queue_free)
 
 func _make_sound(kind: String) -> AudioStreamWAV:

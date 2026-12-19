@@ -28,7 +28,7 @@ func can_revive(actor: SurvivorPlayer, companion: SurvivorPlayer) -> bool:
 	if actor.floor_id != companion.floor_id or not Ground.within(actor.global_position, companion.global_position, revive_reach):
 		return false
 	var ray := PhysicsRayQueryParameters2D.create(actor.global_position, companion.global_position,
-			1, [actor.get_rid(), companion.get_rid()])
+			Ground.solid_mask(actor.floor_id), [actor.get_rid(), companion.get_rid()])
 	return actor.get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
 

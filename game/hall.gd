@@ -153,16 +153,24 @@ func nearest_door(actor: SurvivorPlayer) -> int:
 	return nearest
 
 
-func stair_near(_actor: SurvivorPlayer) -> int:
-	return -1
+func place_player(_actor: SurvivorPlayer) -> void:
+	pass
 
 
-func stair_prompt(_index: int, _actor: SurvivorPlayer) -> String:
-	return ""
+func advance_player(_actor: SurvivorPlayer) -> void:
+	pass
 
 
-func use_stair(_index: int, _actor: SurvivorPlayer) -> String:
-	return ""
+func visual_offset(_at: Vector2, _floor_id: int) -> Vector2:
+	return Vector2.ZERO
+
+
+func visual_depth(_floor_id: int) -> int:
+	return 0
+
+
+func point_visible(_at: Vector2, floor_id: int) -> bool:
+	return local_player.floor_id == floor_id
 
 
 func refresh_view() -> void:
@@ -171,9 +179,9 @@ func refresh_view() -> void:
 
 func context_prompt(actor: SurvivorPlayer) -> String:
 	var index := nearest_door(actor)
-	if index >= 0:
+	if index >= 0 and point_visible(doors[index].position, actor.floor_id):
 		return doors[index].prompt(actor)
-	return stair_prompt(stair_near(actor), actor)
+	return ""
 
 
 func blocks_world_input() -> bool:
@@ -200,6 +208,7 @@ func spawn_player(slot: int, where: Vector2, local: bool) -> CharacterBody2D:
 	actor.name = "Player_%d" % slot
 	actor.position = where
 	actor.is_local = local
+	actor.stage = self
 	actor.add_to_group("players")
 	$Objects.add_child(actor)
 	if slot == 2:
@@ -210,16 +219,18 @@ func spawn_player(slot: int, where: Vector2, local: bool) -> CharacterBody2D:
 
 
 func _process(delta: float) -> void:
+	_update_view(delta)
 	elapsed += delta
 	for i in flames.size():
 		var t := elapsed * 6 + i * 1.8
-		flames[i].energy = flames[i].get_meta("base") + 0.045 * sin(t) + 0.023 * sin(2.7 * t)
+		var intensity: float = flames[i].get_meta("base") + 0.045 * sin(t) + 0.023 * sin(2.7 * t)
+		flames[i].energy = intensity * float(flames[i].get_meta("visibility", 1.0))
 	var defeated: bool = session.survival.defeat != EncounterSurvival.Defeat.NONE
 	var combat: PlayerCombat = local_player.combat
 	var companion: SurvivorPlayer = session.companion_of(local_player)
 	if is_instance_valid(session.local_mark):
 		var low: bool = combat.life_state == PlayerCombat.Life.INCAPACITATED or local_player.aid_progress >= 0.0
-		session.local_mark.position.y = 31.0 if low else 0.0
+		session.local_mark.position = local_player.render_offset + Vector2(0, 31.0 if low else 0.0)
 		session.local_mark.visible = combat.life_state != PlayerCombat.Life.DEAD
 	if defeated and not defeat_screen.panel.visible:
 		$Options.panel.hide()
@@ -249,6 +260,8 @@ func _process(delta: float) -> void:
 				prompt = "[E]   Mantén para reanimar"
 			else:
 				pickup = scene_items.nearest(local_player)
+				if pickup != 0 and not point_visible(scene_items.rows[pickup].at, local_player.floor_id):
+					pickup = 0
 				prompt = scene_items.prompt(pickup) if pickup != 0 else context_prompt(local_player)
 
 	scene_items.highlight(pickup)
@@ -265,23 +278,24 @@ func _process(delta: float) -> void:
 	elif combat.magazine == 0:
 		weapon += "  [R] RECARGAR" if combat.reserve > 0 else "  SIN MUNICIÓN"
 	$Overlay/Connection.text = $Session.display_status + "   VIDA %d   |   %s" % [combat.health, weapon]
-	_update_view()
 
-func _update_view() -> void:
+func _update_view(_delta: float) -> void:
 	# Keep the landing readable when standing behind the closed leaf.
 	door.get_node("Leaf").modulate.a = 0.42 if local_player.position.y < -160 else 1.0
 
 func _on_player_damaged(actor: CharacterBody2D, amount: int) -> void:
 	$Session.actor_damaged(actor, amount)
 
-func feedback(at: Vector2, kind: String, direction := Vector2.RIGHT) -> void:
+func feedback(at: Vector2, kind: String, direction := Vector2.RIGHT, floor_id := 0, source := Vector2.INF) -> void:
 	var point := at
 	if kind == "hit":
 		enemy.show_hit()
 		point += enemy.BODY_HEIGHT
 	elif kind == "damage":
 		point += Vector2(0, -30)
-	combat_feedback.play(point, kind, direction)
+	var anchor := source if source.is_finite() else at
+	combat_feedback.play(point + visual_offset(anchor, floor_id), kind, direction,
+		func(): return point_visible(anchor, floor_id))
 	feedback_played.emit(kind)
 
 

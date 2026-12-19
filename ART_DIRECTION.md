@@ -89,6 +89,12 @@ Los paños usan el empapelado, las molduras y la veta del estudio de ambiente. L
 
 [Vista general del sector](devlog/mansion-sector.webp) · [Vestíbulo](devlog/mansion-vestibulo.webp) · [Rellano alto](devlog/mansion-rellano.webp)
 
+## Escalera y estancias · 0.10.1
+
+El rellano nace en la cota del último peldaño. Los postes siguen la pendiente y la barandilla cercana se dibuja por delante de los supervivientes que pisan el tramo. La cámara asciende de forma continua mientras los pies ganan altura al cruzar el borde de cada peldaño. Las proporciones del mobiliario conservan la referencia de la primera pasada modular.
+
+La penumbra del exterior envuelve los recortes de las estancias aún ocultas. Un vano abierto recorta el suelo visible y los elementos del fondo aparecen conforme el jugador gana ángulo. Durante el ascenso se atenúa el vestíbulo y se descubre el desembarco alto.
+
 ## Cómo evaluar la siguiente pasada
 
 En cooperativo, el triángulo sobre el personaje local y el indicador de conexión comparten color. J1 usa ámbar y J2 azul claro. La ropa y el haz de J2 tienen un matiz frío provisional para distinguirlo a distancia.

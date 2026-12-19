@@ -9,6 +9,8 @@ const AIM_ORIGIN := Vector2(0, -41)
 
 var is_local := false
 var floor_id := 0
+var stage: Node2D
+var render_offset := Vector2.ZERO
 var direction := Vector2.RIGHT
 var visual_aiming := false
 var replica_armed: Variant = null
@@ -52,7 +54,7 @@ func _physics_process(_delta: float) -> void:
 		controls.emit(Vector2.ZERO, direction, false, false)
 		return
 	var movement := Input.get_vector("walk_left", "walk_right", "walk_up", "walk_down")
-	var aim := get_global_mouse_position() - (global_position + AIM_ORIGIN)
+	var aim := get_global_mouse_position() - (global_position + render_offset + AIM_ORIGIN)
 	aim = aim.normalized() if aim.length_squared() > 4.0 else direction
 	controls.emit(movement, aim, Input.is_action_just_pressed("flashlight"),
 			Input.is_action_just_pressed("interact"))
@@ -62,15 +64,17 @@ func arrive(floor: int, at: Vector2) -> void:
 	position = at
 	target = at
 	velocity = Vector2.ZERO
+	if stage:
+		stage.place_player(self)
 	force_update_transform()
 	reset_physics_interpolation()
 
 
 func aim_from_cursor(cursor: Vector2) -> Vector2:
 	var creature := get_parent().get_node_or_null("Creature")
-	if creature != null and creature.floor_id == floor_id and creature.contains_cursor(cursor):
+	if creature != null and creature.visible and creature.floor_id == floor_id and creature.contains_cursor(cursor):
 		return creature.global_position - global_position
-	return cursor + Vector2(0, 30) - global_position
+	return cursor + Vector2(0, 30) - (global_position + render_offset)
 
 func play_action(action: SurvivorAnimation.Action, facing: Vector2, armed: bool) -> void:
 	body.start_action(action, direction if facing.is_zero_approx() else facing, armed)
@@ -85,6 +89,8 @@ func apply_motion(movement: Vector2, aim: Vector2, delta: float) -> void:
 	var desired := Ground.unproject(movement).normalized() * minf(movement.length(), 1.0) * SPEED
 	velocity = Ground.project(Ground.unproject(velocity).move_toward(desired, ACCELERATION * delta))
 	var travel := Ground.move(self, delta)
+	if stage:
+		stage.advance_player(self)
 	if aid_progress < 0.0:
 		face(aim)
 	update_pose(travel)
@@ -95,6 +101,8 @@ func follow_snapshot(delta: float) -> void:
 	position = position.lerp(target, 1.0 - exp(-32.0 * delta))
 	if Ground.distance(position, target) < 0.1:
 		position = target
+	if stage:
+		stage.place_player(self)
 	update_pose(position - before)
 
 
@@ -125,6 +133,18 @@ func face(aim: Vector2) -> void:
 	torch.rotation = direction.angle()
 
 
+func set_elevation(height: Vector2, camera_height: Vector2, depth: int) -> void:
+	z_index = depth
+	$Camera.position = Vector2(0, -63) + camera_height
+	if render_offset.is_equal_approx(height):
+		return
+	render_offset = height
+	body.position = height
+	torch.position = AIM_ORIGIN + height
+	$Bounce.position = Vector2(0, -39) + height
+	queue_redraw()
+
+
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0, Vector2(1.0, 0.38))
+	draw_set_transform(render_offset, 0, Vector2(1.0, 0.38))
 	draw_circle(Vector2.ZERO, 15, Color(0.03, 0.02, 0.02, 0.6))

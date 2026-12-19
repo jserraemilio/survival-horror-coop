@@ -20,9 +20,15 @@ La primera versión de ENet se ha probado en dos ventanas del mismo equipo. El a
 
 ## Plantas de la mansión
 
-La escalera del vestíbulo lleva a un rellano alto. **E** cambia de planta con un fundido breve, una vez que el anfitrión confirma que el desembarco está libre. Cada jugador ve la planta en la que se encuentra y ambos pueden separarse.
+La escalera del vestíbulo lleva a un rellano alto. Se recorre con WASD, con espacio para parar, volver sobre los peldaños y cruzarse cuando las huellas dejan paso. Las barandillas delimitan el tramo en planta. El anfitrión resuelve las colisiones y el invitado interpola la misma trayectoria. La cámara acompaña la pendiente mientras los pies siguen las cotas de los peldaños.
 
-El infectado actual recorre la planta baja por los pasos abiertos. Los disparos, la percepción, las recogidas y los rescates se resuelven en la planta correspondiente. El relieve de la escalera y la altura del vestíbulo se dibujan en 2D. La marcha y la colisión del personaje mantienen la misma escala en ambas plantas.
+El infectado actual recorre la planta baja por los pasos abiertos. Los disparos, la percepción, las recogidas y los rescates distinguen la planta baja, el tramo y el rellano. La marcha y la colisión del personaje mantienen la escala de `Ground`.
+
+## Visibilidad en la mansión
+
+Cada jugador descubre la parte del suelo que queda a la vista desde sus pies. Una puerta enmarca la visión cuando está abierta y la corta al cerrarse. Los muebles, la criatura, el compañero y los recursos aparecen cuando sus puntos de apoyo quedan a la vista. Los efectos y avisos siguen la visibilidad de su origen. Durante la subida, el vestíbulo va perdiendo luz y aparece el rellano a través de su abertura.
+
+La ocultación pertenece a la presentación de cada cámara. Los movimientos, las puertas y los recursos se siguen simulando y sincronizando aunque estén fuera de ambas vistas.
 
 ## Incapacitación y derrota
 

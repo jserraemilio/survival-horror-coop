@@ -25,7 +25,7 @@ func setup_regions(regions: Array[PackedVector2Array], entrances: Array[StaticBo
 	floor_regions = regions
 	doors = entrances
 	probe.shape = Ground.footprint(CLEARANCE)
-	probe.collision_mask = 1
+	probe.collision_mask = 1 | Ground.ENEMY_BARRIER
 
 func update_player_exclusions(players: Array) -> void:
 	var excluded: Array[RID] = []

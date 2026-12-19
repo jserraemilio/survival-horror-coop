@@ -235,5 +235,18 @@
     "pending": "Probar el recorrido en dos equipos.",
     "image": "mansion-sector.webp",
     "alt": "Vista isométrica de la planta baja con la escalera del vestíbulo y los accesos al pasillo, biblioteca y cuarto de servicio."
+  },
+  {
+    "version": "0.10.1",
+    "date": "2026-12-19",
+    "status": "Jugable",
+    "title": "Peldaños transitables y estancias en penumbra",
+    "text": "Se puede parar y cambiar de sentido al subir o bajar. La biblioteca permanece oculta hasta que el vano deja ver parte del interior.",
+    "decision": "Ground conserva la huella y añade altura al dibujo. Cada cámara calcula sus propios recortes.",
+    "auto": "Verificados barandillas, cámara, ocultación y sincronización ENet local.",
+    "visual": "Revisadas las puertas y la subida con capturas en solitario y cooperativo.",
+    "pending": "Valorar el recorrido en dos equipos.",
+    "image": "mansion-101-escalera.webp",
+    "alt": "El superviviente pisa un peldaño entre las barandillas del vestíbulo mientras aparece el rellano alto."
   }
 ]

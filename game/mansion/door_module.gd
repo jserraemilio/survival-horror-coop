@@ -6,6 +6,7 @@ var axis: Vector2
 var width: float
 var cut := false
 var has_leaf := true
+var lift := Vector2.ZERO
 
 
 func configure(along: Vector2, clear_width: float, hand_shadow: Vector2) -> void:
@@ -21,7 +22,8 @@ func configure(along: Vector2, clear_width: float, hand_shadow: Vector2) -> void
 	add_child(collider)
 	var shadow := LightOccluder2D.new()
 	shadow.name = "Occluder"
-	shadow.position = hand_shadow
+	shadow.position = hand_shadow + lift
+	shadow.occluder_light_mask = 1 << floor_id
 	shadow.occluder = OccluderPolygon2D.new()
 	shadow.occluder.polygon = footprint
 	add_child(shadow)
@@ -49,6 +51,7 @@ func show_cutaway(value: bool) -> void:
 
 
 func _draw() -> void:
+	draw_set_transform(lift)
 	for side in [-1, 1]:
 		var post: Vector2 = axis * (side * width / 2.0 - 0.07) - normal() * 0.17
 		var rect := Rect2(post, axis * 0.14 + normal() * 0.34)

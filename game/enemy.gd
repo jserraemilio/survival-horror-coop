@@ -89,7 +89,7 @@ func reset_encounter(spawn: Vector2) -> void:
 
 func _update_collision() -> void:
 	collision_layer = 2 if health > 0 else 0
-	collision_mask = 1 if health > 0 else 0
+	collision_mask = 1 | Ground.ENEMY_BARRIER if health > 0 else 0
 
 func contains_cursor(cursor: Vector2) -> bool:
 	if health <= 0:

@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.10.1 · Peldaños transitables y estancias en penumbra · 2026-12-19 · Jugable
+
+Se puede parar y cambiar de sentido al subir o bajar. La biblioteca permanece oculta hasta que el vano deja ver parte del interior.
+
+- **Decisión** — Ground conserva la huella y añade altura al dibujo. Cada cámara calcula sus propios recortes.
+- **Pruebas automáticas** — Verificados barandillas, cámara, ocultación y sincronización ENet local.
+- **Revisión visual** — Revisadas las puertas y la subida con capturas en solitario y cooperativo.
+- **Pendiente** — Valorar el recorrido en dos equipos.
+
+[Captura del juego](devlog/mansion-101-escalera.webp)
+
 ## 0.10.0 · Primer sector modular de la mansión · 2026-12-19 · Jugable
 
 Vestíbulo, pasillo, biblioteca y servicio comparten materiales y piezas. Una escalera con fundido conecta con el rellano alto.
