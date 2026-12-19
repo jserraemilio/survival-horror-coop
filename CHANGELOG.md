@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.10.2 · Escalera estable y vuelta al dibujo completo · 2026-12-19 · Corregida
+
+Se retira la ocultación dinámica de estancias y se conserva la marcha con WASD. Los laterales abiertos recuperan la silueta junto al tramo.
+
+- **Decisión** — Peldaños y barandillas se ordenan con los actores según su huella. El rellano se sitúa sobre el vestíbulo.
+- **Pruebas automáticas** — Movimiento, colisiones y cámara. Validada la corrección gradual de la réplica con ENet local.
+- **Revisión visual** — Revisadas subida, bajada, paradas, giros y ambos laterales.
+- **Pendiente** — Replantear la ocultación en otra iteración y probar en dos equipos.
+
+[Captura del juego](devlog/mansion-102-union.webp)
+
 ## 0.10.1 · Peldaños transitables y estancias en penumbra · 2026-12-19 · Jugable
 
 Se puede parar y cambiar de sentido al subir o bajar. La biblioteca permanece oculta hasta que el vano deja ver parte del interior.

@@ -10,6 +10,19 @@
 <main>
   <div class="mast"><span>Survival Horror Coop</span><a href="../CHANGELOG.md">Changelog ↗</a></div>
   <h1>Diario de desarrollo</h1>
+  <article id="v0.10.2">
+  <header><span>v0.10.2</span><time datetime="2026-12-19">19 de diciembre de 2026</time><b>Corregida</b></header>
+  <h2>Escalera estable y vuelta al dibujo completo</h2>
+  <div class="entry">
+    <a href="mansion-102-union.webp"><img src="mansion-102-union.webp" alt="El personaje se apoya en el último tramo de la escalera con el torso visible por delante del suelo del rellano." loading="lazy"></a>
+    <div><p>Se retira la ocultación dinámica de estancias y se conserva la marcha con WASD. Los laterales abiertos recuperan la silueta junto al tramo.</p><dl>
+      <dt>Decisión</dt><dd>Peldaños y barandillas se ordenan con los actores según su huella. El rellano se sitúa sobre el vestíbulo.</dd>
+      <dt>Pruebas automáticas</dt><dd>Movimiento, colisiones y cámara. Validada la corrección gradual de la réplica con ENet local.</dd>
+      <dt>Revisión visual</dt><dd>Revisadas subida, bajada, paradas, giros y ambos laterales.</dd>
+      <dt>Pendiente</dt><dd>Replantear la ocultación en otra iteración y probar en dos equipos.</dd>
+    </dl></div>
+  </div>
+</article>
   <article id="v0.10.1">
   <header><span>v0.10.1</span><time datetime="2026-12-19">19 de diciembre de 2026</time><b>Jugable</b></header>
   <h2>Peldaños transitables y estancias en penumbra</h2>

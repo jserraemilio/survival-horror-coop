@@ -97,9 +97,16 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 ## Implementado · 0.10.1
 
 - [x] Tramo transitable con WASD, barandillas físicas, cotas de los peldaños y cámara continua.
-- [x] Vista por jugador a través de vanos abiertos. Ocultación local de suelo, mobiliario, actores, recursos y efectos.
+- [x] Prueba de ocultación dinámica a través de vanos. Retirada en 0.10.2 tras la revisión visual.
 - [x] Pruebas de parada, inversión, colisiones y separación por estancia o planta en ENet local.
 - [ ] Valorar el ritmo de exploración y la legibilidad al cruzarse en la escalera desde dos equipos.
+
+## Corregido · 0.10.2
+
+- [x] Suelos y mobiliario estables al caminar por las estancias. Se conserva la oclusión de fachadas y puertas de la primera versión modular.
+- [x] Laterales abiertos, peldaños y barandillas ordenados por su huella y rellano separado en pantalla de la biblioteca.
+- [x] Revisión visual de subida, bajada, parada, giro y paso por ambos laterales.
+- [ ] Revisar el recorrido en dos equipos. La ocultación de estancias queda para una iteración separada.
 
 ## Siguiente prueba propuesta
 

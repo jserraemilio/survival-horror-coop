@@ -28,9 +28,8 @@ func add(kind: String, amount: int, at: Vector2, state := {}, floor_id := 0) -> 
 func _add_marker(row: Dictionary) -> void:
 	var marker := MARKER.new()
 	marker.kind = row.kind
-	marker.visible = not is_instance_valid(hall.local_player) or hall.point_visible(row.at, row.floor)
-	marker.position = row.at + hall.visual_offset(row.at, row.floor)
-	marker.z_index = hall.visual_depth(row.floor)
+	marker.position = row.at
+	marker.lift = hall.visual_offset(row.at, row.floor)
 	marker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	hall.get_node("Objects").add_child(marker)
 	markers[row.id] = marker
@@ -52,10 +51,6 @@ func apply(data: Array) -> void:
 		if not latest.has(id):
 			_remove_marker(id)
 	rows = latest
-
-func refresh_visibility() -> void:
-	for id in markers:
-		markers[id].visible = hall.point_visible(rows[id].at, rows[id].floor)
 
 func highlight(id: int) -> void:
 	for key in markers:

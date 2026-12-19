@@ -24,11 +24,7 @@ La escalera del vestíbulo lleva a un rellano alto. Se recorre con WASD, con esp
 
 El infectado actual recorre la planta baja por los pasos abiertos. Los disparos, la percepción, las recogidas y los rescates distinguen la planta baja, el tramo y el rellano. La marcha y la colisión del personaje mantienen la escala de `Ground`.
 
-## Visibilidad en la mansión
-
-Cada jugador descubre la parte del suelo que queda a la vista desde sus pies. Una puerta enmarca la visión cuando está abierta y la corta al cerrarse. Los muebles, la criatura, el compañero y los recursos aparecen cuando sus puntos de apoyo quedan a la vista. Los efectos y avisos siguen la visibilidad de su origen. Durante la subida, el vestíbulo va perdiendo luz y aparece el rellano a través de su abertura.
-
-La ocultación pertenece a la presentación de cada cámara. Los movimientos, las puertas y los recursos se siguen simulando y sincronizando aunque estén fuera de ambas vistas.
+Las estancias y el rellano se dibujan completos. La ocultación por estancia queda pendiente de una iteración específica. Las puertas mantienen el bloqueo físico y las sombras de linterna.
 
 ## Incapacitación y derrota
 

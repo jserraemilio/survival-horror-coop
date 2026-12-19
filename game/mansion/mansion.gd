@@ -4,8 +4,7 @@ const FLOOR := preload("res://game/mansion/floor.gd")
 const LAYOUT := preload("res://game/mansion/layout.gd")
 const STAIR := preload("res://game/mansion/stair_link.gd")
 const LOWER_EDGE := Vector2(6.6, 3.98)
-const UPPER_EDGE := Vector2(1.6, 4.5)
-const UPPER_DEPTH := 12
+const UPPER_EDGE := Vector2(4.4, 4.5)
 var floors: Dictionary[int, FLOOR] = {}
 var stair := STAIR.new()
 var location_label: Label
@@ -18,7 +17,7 @@ func _build_stage(navigation: Node2D) -> void:
 	var upper_origin := ground.world(LOWER_EDGE + Vector2.UP * STAIR.RUN - UPPER_EDGE)
 	var upper := _floor(1, upper_origin, "UpperFloor")
 	LAYOUT.ground(ground, doors)
-	LAYOUT.upper(upper)
+	LAYOUT.upper(upper, UPPER_EDGE, STAIR.WIDTH)
 	flames.append_array(ground.lamps)
 	flames.append_array(upper.lamps)
 	stair.build(ground, LOWER_EDGE, Vector2.UP)
@@ -45,7 +44,6 @@ func _floor(id: int, origin: Vector2, title: String) -> FLOOR:
 	level.floor_id = id
 	level.lift = Ground.UP_PER_METER * STAIR.RISE if id == 1 else Vector2.ZERO
 	level.y_sort_enabled = true
-	level.z_index = UPPER_DEPTH if id == 1 else 0
 	$Objects.add_child(level)
 	floors[id] = level
 	return level
@@ -95,12 +93,8 @@ func place_player(actor: SurvivorPlayer) -> void:
 	var surface := stair.surface(actor.position, actor.floor_id)
 	var elevation := visual_offset(actor.position, surface)
 	var camera_lift := Ground.UP_PER_METER * STAIR.RISE * _progress(actor.position, surface)
-	actor.set_elevation(elevation, camera_lift, visual_depth(surface))
-	var bounce: PointLight2D = actor.get_node("Bounce")
+	actor.set_elevation(elevation, camera_lift)
 	actor.torch.shadow_item_cull_mask = 3 if surface == Ground.STAIR_FLOOR else 1 << surface
-	for lamp in [actor.torch, bounce]:
-		lamp.range_z_min = 5 if surface == 1 else -1024
-		lamp.range_z_max = 4 if surface == 0 else 1024
 
 
 func _progress(at: Vector2, surface: int) -> float:
@@ -109,20 +103,8 @@ func _progress(at: Vector2, surface: int) -> float:
 	return 1.0 if surface == 1 else 0.0
 
 
-func visual_depth(surface: int) -> int:
-	return UPPER_DEPTH if surface == 1 else (3 if surface == Ground.STAIR_FLOOR else 0)
-
-
 func visual_offset(at: Vector2, floor_id: int) -> Vector2:
 	return Ground.UP_PER_METER * stair.tread_height(_progress(at, floor_id))
-
-
-func point_visible(at: Vector2, floor_id: int) -> bool:
-	if floor_id == Ground.STAIR_FLOOR:
-		return stair.model.visible and (floors[0].view_amount > 0.0 and floors[0].sight.sees(at)
-			or floors[1].view_amount > 0.0 and floors[1].sight.sees(at))
-	var level := floors[floor_id]
-	return level.view_amount > 0.0 and level.sight.sees(at)
 
 
 func refresh_view() -> void:
@@ -133,24 +115,14 @@ func refresh_view() -> void:
 	camera.limit_top = floori(bounds.position.y - padding.y)
 	camera.limit_right = ceili(bounds.end.x + padding.x)
 	camera.limit_bottom = ceili(bounds.end.y + padding.y)
-	_update_view(1.0)
+	_update_view()
 
 
-func _update_view(delta: float) -> void:
+func _update_view() -> void:
 	var at: Vector2 = local_player.position
 	var surface := stair.surface(at, local_player.floor_id)
-	var progress := _progress(at, surface)
-	floors[0].reveal(at, 1.0 - smoothstep(0.52, 1.0, progress), delta)
-	floors[1].reveal(at, smoothstep(0.13, 0.86, progress), delta)
-	stair.model.visible = surface == Ground.STAIR_FLOOR or point_visible(stair.foot, 0) or point_visible(stair.head, 1)
-	for level in floors.values():
-		if level.visible:
-			level.cut_walls(at)
-	for actor in [session.other, session.absent_guest, enemy]:
-		if is_instance_valid(actor):
-			var deck: int = stair.surface(actor.position, actor.floor_id) if actor != enemy else actor.floor_id
-			actor.visible = point_visible(actor.position, deck)
-	scene_items.refresh_visibility()
+	floors[0].cut_walls(at if surface == 0 else stair.foot)
+	floors[1].cut_walls(at if surface == 1 else stair.head)
 
 	if surface == Ground.STAIR_FLOOR:
 		location_label.text = "Escalera"

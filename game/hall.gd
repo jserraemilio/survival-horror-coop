@@ -165,21 +165,13 @@ func visual_offset(_at: Vector2, _floor_id: int) -> Vector2:
 	return Vector2.ZERO
 
 
-func visual_depth(_floor_id: int) -> int:
-	return 0
-
-
-func point_visible(_at: Vector2, floor_id: int) -> bool:
-	return local_player.floor_id == floor_id
-
-
 func refresh_view() -> void:
 	pass
 
 
 func context_prompt(actor: SurvivorPlayer) -> String:
 	var index := nearest_door(actor)
-	if index >= 0 and point_visible(doors[index].position, actor.floor_id):
+	if index >= 0:
 		return doors[index].prompt(actor)
 	return ""
 
@@ -219,12 +211,10 @@ func spawn_player(slot: int, where: Vector2, local: bool) -> CharacterBody2D:
 
 
 func _process(delta: float) -> void:
-	_update_view(delta)
 	elapsed += delta
 	for i in flames.size():
 		var t := elapsed * 6 + i * 1.8
-		var intensity: float = flames[i].get_meta("base") + 0.045 * sin(t) + 0.023 * sin(2.7 * t)
-		flames[i].energy = intensity * float(flames[i].get_meta("visibility", 1.0))
+		flames[i].energy = flames[i].get_meta("base") + 0.045 * sin(t) + 0.023 * sin(2.7 * t)
 	var defeated: bool = session.survival.defeat != EncounterSurvival.Defeat.NONE
 	var combat: PlayerCombat = local_player.combat
 	var companion: SurvivorPlayer = session.companion_of(local_player)
@@ -260,8 +250,6 @@ func _process(delta: float) -> void:
 				prompt = "[E]   Mantén para reanimar"
 			else:
 				pickup = scene_items.nearest(local_player)
-				if pickup != 0 and not point_visible(scene_items.rows[pickup].at, local_player.floor_id):
-					pickup = 0
 				prompt = scene_items.prompt(pickup) if pickup != 0 else context_prompt(local_player)
 
 	scene_items.highlight(pickup)
@@ -278,8 +266,9 @@ func _process(delta: float) -> void:
 	elif combat.magazine == 0:
 		weapon += "  [R] RECARGAR" if combat.reserve > 0 else "  SIN MUNICIÓN"
 	$Overlay/Connection.text = $Session.display_status + "   VIDA %d   |   %s" % [combat.health, weapon]
+	_update_view()
 
-func _update_view(_delta: float) -> void:
+func _update_view() -> void:
 	# Keep the landing readable when standing behind the closed leaf.
 	door.get_node("Leaf").modulate.a = 0.42 if local_player.position.y < -160 else 1.0
 
@@ -293,9 +282,7 @@ func feedback(at: Vector2, kind: String, direction := Vector2.RIGHT, floor_id :=
 		point += enemy.BODY_HEIGHT
 	elif kind == "damage":
 		point += Vector2(0, -30)
-	var anchor := source if source.is_finite() else at
-	combat_feedback.play(point + visual_offset(anchor, floor_id), kind, direction,
-		func(): return point_visible(anchor, floor_id))
+	combat_feedback.play(point + visual_offset(source if source.is_finite() else at, floor_id), kind, direction)
 	feedback_played.emit(kind)
 
 

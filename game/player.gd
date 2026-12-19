@@ -4,6 +4,7 @@ extends CharacterBody2D
 signal controls(movement: Vector2, aim: Vector2, light: bool, use: bool)
 
 const SPEED := 114.0
+const REPLICA_CATCH_UP_SPEED := SPEED * 1.6
 const ACCELERATION := 950.0
 const AIM_ORIGIN := Vector2(0, -41)
 
@@ -72,7 +73,7 @@ func arrive(floor: int, at: Vector2) -> void:
 
 func aim_from_cursor(cursor: Vector2) -> Vector2:
 	var creature := get_parent().get_node_or_null("Creature")
-	if creature != null and creature.visible and creature.floor_id == floor_id and creature.contains_cursor(cursor):
+	if creature != null and creature.floor_id == floor_id and creature.contains_cursor(cursor):
 		return creature.global_position - global_position
 	return cursor + Vector2(0, 30) - (global_position + render_offset)
 
@@ -98,7 +99,9 @@ func apply_motion(movement: Vector2, aim: Vector2, delta: float) -> void:
 
 func follow_snapshot(delta: float) -> void:
 	var before := position
-	position = position.lerp(target, 1.0 - exp(-32.0 * delta))
+	# Una entrega agrupada de ENet no debe producir un salto de pies ni de cámara.
+	var correction := Ground.unproject(target - position) * (1.0 - exp(-32.0 * delta))
+	position += Ground.project(correction.limit_length(REPLICA_CATCH_UP_SPEED * delta))
 	if Ground.distance(position, target) < 0.1:
 		position = target
 	if stage:
@@ -133,8 +136,7 @@ func face(aim: Vector2) -> void:
 	torch.rotation = direction.angle()
 
 
-func set_elevation(height: Vector2, camera_height: Vector2, depth: int) -> void:
-	z_index = depth
+func set_elevation(height: Vector2, camera_height: Vector2) -> void:
 	$Camera.position = Vector2(0, -63) + camera_height
 	if render_offset.is_equal_approx(height):
 		return

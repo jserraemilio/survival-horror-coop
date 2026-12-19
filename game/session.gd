@@ -356,7 +356,7 @@ func _present_shot(actor: SurvivorPlayer, at: Vector2, visual_aim: Vector2, floo
 	var shot_floor := actor.floor_id if floor_id < 0 else floor_id
 	if actor.floor_id == shot_floor:
 		actor.play_action(SurvivorAnimation.Action.SHOOT, visual_aim, true)
-	if local.floor_id == shot_floor or hall.point_visible(at, shot_floor):
+	if local.floor_id == shot_floor:
 		hall.feedback(at + actor.body.muzzle(visual_aim), "shot", visual_aim, shot_floor, at)
 
 @rpc("authority", "call_remote", "reliable")

@@ -25,9 +25,9 @@ static func ground(floor: FLOOR, doors: Array[StaticBody2D]) -> void:
 static func _entrance(floor: FLOOR, doors: Array[StaticBody2D]) -> void:
 	floor.rug(Rect2(1.7, 2.1, 3.65, 5.2))
 	floor.wall(Vector2.ZERO, U, 5.4, [[1.05, 2.1, 1.03, 2.39, ART.WINDOW],
-		[4.45, 0.0, 1.94, 1.94, ART.SCONCE]], 3.52, Color.WHITE, false, true)
+		[4.45, 0.0, 1.94, 1.94, ART.SCONCE]], 3.52, Color.WHITE, false, true, -4)
 	floor.wall(Vector2(5.4, 0), U, 3.6, [[2.62, 0.0, 1.94, 1.94, ART.SCONCE]],
-		2.8, Color.WHITE, false, true)
+		2.8, Color.WHITE, false, true, -4)
 	floor.wall(Vector2.ZERO, V, 8, [[2.55, 1.44, 1.10, 2.35, ART.PICTURE],
 		[5.72, 0.0, 1.98, 1.98, ART.SCONCE]], 3.52, Color.WHITE, false, true)
 	floor.corner(Vector2.ZERO, 3.52)
@@ -86,15 +86,17 @@ static func _service(floor: FLOOR) -> void:
 	floor.light(Vector2(15.15, 6.4), 1.35, 115, 0.50, Color("99b8dc"))
 
 
-static func upper(floor: FLOOR) -> void:
+static func upper(floor: FLOOR, landing: Vector2, stair_width: float) -> void:
 	floor.room("Rellano alto", Rect2(0, 0, 6, 4.5), ART.BOARDS, Color("b4a1a1"))
 	floor.rug(Rect2(2.75, 0.65, 2.60, 3.4), Color("a6989c"))
 	floor.wall(Vector2.ZERO, U, 6, [[1.55, 2.2, 0.92, 2.36, ART.WINDOW]], 2.8, Color.WHITE, false, true)
 	floor.wall(Vector2.ZERO, V, 4.5, [[2.65, 0.0, 1.94, 1.94, ART.SCONCE]], 2.8, Color.WHITE, false, true)
 	floor.corner(Vector2.ZERO)
 	floor.wall(Vector2(6, 0), V, 4.5, [], 2.8, Color.WHITE, true)
-	floor.wall(Vector2(0, 4.5), U, 0.77, [], 2.8, Color.WHITE, true)
-	floor.wall(Vector2(2.43, 4.5), U, 3.57, [], 2.8, Color.WHITE, true)
+	var left := landing.x - stair_width / 2.0
+	var right := landing.x + stair_width / 2.0
+	floor.wall(Vector2(0, landing.y), U, left, [], 2.8, Color.WHITE, true)
+	floor.wall(Vector2(right, landing.y), U, 6.0 - right, [], 2.8, Color.WHITE, true)
 	floor.furniture("Settee", Rect2(4.85, 0.37, 1.02, 0.96), 1.10, CHAIR, Vector2(0, -52), true)
 	floor.light(Vector2(2.65, 0.49), 1.68, 173, 1.41, Color("93b6e3"))
 	floor.light(Vector2(0.46, 2.65), 1.94, 138, 1.55)
