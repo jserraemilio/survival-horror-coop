@@ -1,6 +1,8 @@
 extends SceneTree
 
 const MANSION := preload("res://game/mansion/mansion.tscn")
+const FURNITURE := preload("res://game/mansion/furniture_catalog.gd")
+const FACING := FURNITURE.Facing
 var hall
 var session
 var actor: SurvivorPlayer
@@ -57,9 +59,11 @@ func run() -> void:
 	elif "--local-client" in args:
 		await guest()
 	else:
+		verify_furniture()
 		await solo()
 		if capture:
 			await verify_depth()
+			await verify_furniture_shadows()
 			await verify_stair_depth()
 		if motion_capture:
 			await record_stairs()
@@ -116,6 +120,48 @@ func hold(motion: Vector2, frames: int) -> void:
 
 func use() -> void:
 	actor.controls.emit(Vector2.ZERO, actor.direction, false, true)
+
+
+func verify_furniture() -> void:
+	for sample in [
+		[0, "Clock", FURNITURE.CLOCK, FACING.POS_U],
+		[0, "Armchair", FURNITURE.ARMCHAIR, FACING.POS_U],
+		[0, "Dresser", FURNITURE.DRESSER, FACING.POS_V],
+		[0, "Shelf", FURNITURE.BOOKCASE, FACING.POS_U],
+		[0, "ReadingChair", FURNITURE.ARMCHAIR, FACING.NEG_U],
+		[1, "LandingArmchair", FURNITURE.ARMCHAIR, FACING.POS_V],
+	]:
+		var floor_id: int = sample[0]
+		var level = hall.floors[floor_id]
+		var body: StaticBody2D = level.objects.get_node(sample[1])
+		var model: Dictionary = sample[2]
+		var facing: FURNITURE.Facing = sample[3]
+		var collision: CollisionPolygon2D = body.find_children("*", "CollisionPolygon2D", false, false)[0]
+		var sprite: Sprite2D = body.find_children("*", "Sprite2D", false, false)[0]
+		var atlas: AtlasTexture = sprite.texture
+		var hull := collision.polygon
+		var width := Ground.distance(hull[0], hull[1]) / Ground.UNITS_PER_METER
+		var depth := Ground.distance(hull[1], hull[2]) / Ground.UNITS_PER_METER
+		var physical := Vector2(depth, width) if facing in [FACING.POS_U, FACING.NEG_U] else Vector2(width, depth)
+		var center := (hull[0] + hull[2]) / 2.0
+		var rear := (hull[0] + hull[3]) / 2.0 if facing == FACING.POS_U else (hull[0] + hull[1]) / 2.0
+		var query := PhysicsPointQueryParameters2D.new()
+		query.position = body.global_position + center
+		query.collision_mask = Ground.solid_mask(floor_id)
+		var hits := body.get_world_2d().direct_space_state.intersect_point(query)
+		check(physical.is_equal_approx(model.footprint) and hits.any(func(hit): return hit.collider == body)
+			and sprite.position.distance_to(center + level.lift) < 0.001 and sprite.offset == -FURNITURE.PIVOT
+			and (rear if model.wall_sort else center).length() < 0.001
+			and atlas.region.position == Vector2(facing, model.row) * FURNITURE.CELL,
+			"Rumbo, apoyo, escala, huella y orden de %s" % sample[1])
+		var shadows := body.find_children("*", "LightOccluder2D", false, false)
+		if model.occluder == Vector2.ZERO:
+			check(shadows.is_empty(), "La linterna pasa por encima de %s" % sample[1])
+		else:
+			var shadow: LightOccluder2D = shadows.front()
+			check(shadow != null and shadow.position == SurvivorPlayer.AIM_ORIGIN + level.lift
+				and shadow.occluder_light_mask == 1 << floor_id and shadow.occluder.polygon.size() == 4,
+				"%s proyecta sombra a la altura de la mano" % sample[1])
 
 
 func solo() -> void:
@@ -235,6 +281,8 @@ func solo() -> void:
 
 
 func host() -> void:
+	check(hall.room_view.enabled, "J1 inicia con visibilidad por estancias")
+	hall.set_room_visibility(false)
 	var guest_log := ".godot/mansion-guest-visual.log" if capture else ".godot/mansion-guest.log"
 	var flags := PackedStringArray(["--path", ProjectSettings.globalize_path("res://"),
 		"--log-file", guest_log, "--script", "res://tests/mansion.gd", "--", "--local-client"])
@@ -265,7 +313,7 @@ func host() -> void:
 	check(actor.floor_id == 0 and session.other.visible and hall.floors[1].visible
 		and not hall.room_view.enabled and session.other.modulate.a == 1.0
 		and not session.other.get_node("Camera").enabled and root.get_camera_2d() == actor.get_node("Camera"),
-		"J1 conserva su cámara y el dibujo completo aunque J2 active el experimento")
+		"J1 conserva su cámara y el dibujo completo con el fundido activo en J2")
 	if not await until(func(): return hall.scene_items.rows.values()[-1].floor == 1, "J2 suelta recursos arriba"):
 		return
 	var dropped: Dictionary = hall.scene_items.rows.values()[-1]
@@ -307,7 +355,7 @@ func guest() -> void:
 	if not await until(func(): return Ground.distance(spawn, actor.position) < 1.0,
 		"J2 ha interpolado la posición inicial antes de medir la marcha"):
 		return
-	hall.set_room_visibility(true)
+	check(hall.room_view.enabled, "J2 inicia con visibilidad por estancias")
 	await walk_to(tile(Vector2(6.6, 2.45)))
 	check(actor.floor_id == Ground.STAIR_FLOOR and actor.render_offset.y < -28.0
 		and session.other.visible, "J2 ve a J1 desde los peldaños y replica su propia altura")
@@ -338,25 +386,27 @@ func guest() -> void:
 	session.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 
 func verify_depth() -> void:
-	var chair: Node2D = hall.floors[0].objects.get_node("Settee")
+	var chair: Node2D = hall.floors[0].objects.get_node("Armchair")
 	actor.torch.hide()
 	hall.set_process(false) # Mantener fijas las intensidades durante las comparaciones de píxeles.
+	hall.set_room_visibility(true)
 	for behind in [true, false]:
-		actor.arrive(0, tile(Vector2(0.52, 5.78) if behind else Vector2(2.13, 7.39)))
+		actor.arrive(0, tile(Vector2(0.86, 5.86) if behind else Vector2(2.07, 7.07)))
 		actor.face(Vector2.RIGHT)
+		hall._process(0.0)
 		await ticks(6)
-		var covered: int = await visible_actor_pixels()
+		var covered: int = await visible_actor_pixels(true)
 		chair.hide()
-		var uncovered: int = await visible_actor_pixels()
+		var uncovered: int = await visible_actor_pixels(true)
 		chair.show()
-		check(uncovered > 55 and (covered < uncovered * 0.65 if behind else covered > uncovered * 0.92),
+		check(uncovered > 120 and (covered < uncovered * 0.90 if behind else covered == uncovered),
 			"Orden de los pies respecto al sillón (%s, %d/%d píxeles visibles)" %
 			["detrás" if behind else "delante", covered, uncovered])
 	hall.set_process(true)
 	actor.torch.show()
 
 
-func visible_actor_pixels() -> int:
+func visible_actor_pixels(full_body := false) -> int:
 	await ticks(2)
 	await RenderingServer.frame_post_draw
 	var with_actor := root.get_texture().get_image()
@@ -368,12 +418,44 @@ func visible_actor_pixels() -> int:
 	var body := actor.position + actor.render_offset + Vector2.UP * 35
 	var center := Vector2i(root.get_final_transform() * root.get_canvas_transform() * body)
 	var changed := 0
-	for x in range(-10, 11):
-		for y in range(-13, 14):
+	for x in range(-16, 17) if full_body else range(-10, 11):
+		for y in range(-42, 40) if full_body else range(-13, 14):
 			var pixel := center + Vector2i(x, y)
 			if with_actor.get_pixelv(pixel) != background.get_pixelv(pixel):
 				changed += 1
 	return changed
+
+
+func verify_furniture_shadows() -> void:
+	session.set_physics_process(false)
+	hall.set_process(false)
+	hall.enemy.set_process(false)
+	for view in [["Clock", Vector2(1.69, 1.48)], ["Shelf", Vector2(11.02, -3.30)]]:
+		var body: StaticBody2D = hall.floors[0].objects.get_node(view[0])
+		var shadow: LightOccluder2D = body.find_children("*", "LightOccluder2D", false, false)[0]
+		actor.arrive(0, tile(view[1]))
+		actor.face(-Ground.TILE_U)
+		hall.set_room_visibility(true)
+		hall.refresh_view()
+		hall._process(0.0)
+		await ticks(8)
+		await RenderingServer.frame_post_draw
+		var center := Vector2i(root.get_final_transform() * root.get_canvas_transform() * shadow.global_position)
+		var area := Rect2i(center - Vector2i(44, 44), Vector2i(88, 88))
+		var blocked := root.get_texture().get_image().get_region(area).get_data()
+		shadow.hide()
+		await ticks(3)
+		await RenderingServer.frame_post_draw
+		var unblocked := root.get_texture().get_image().get_region(area).get_data()
+		shadow.show()
+		await ticks(3)
+		await RenderingServer.frame_post_draw
+		var restored := root.get_texture().get_image().get_region(area).get_data()
+		check(blocked != unblocked and blocked == restored,
+			"El oclusor de %s cambia el haz (%s) y restaura la sombra (%s)" %
+			[view[0], blocked != unblocked, blocked == restored])
+	hall.enemy.set_process(true)
+	hall.set_process(true)
 
 
 func verify_stair_depth() -> void:
@@ -381,8 +463,8 @@ func verify_stair_depth() -> void:
 	hall.reset_encounter()
 	actor.torch.hide()
 	hall.set_process(false)
-	for experimental in [false, true]:
-		hall.set_room_visibility(experimental)
+	for room_visibility in [false, true]:
+		hall.set_room_visibility(room_visibility)
 		for view in [
 			[0, Vector2(8.10, 3.92), hall.stair.model, "102-lateral"],
 			[Ground.STAIR_FLOOR, Vector2(6.6, 0.76), hall.floors[1], "102-union"],
@@ -392,7 +474,7 @@ func verify_stair_depth() -> void:
 			hall.refresh_view()
 			hall._process(0.0)
 			await ticks(4)
-			if not experimental:
+			if not room_visibility:
 				await screenshot(view[3])
 			var covered: int = await visible_actor_pixels()
 			view[2].hide()
@@ -400,8 +482,8 @@ func verify_stair_depth() -> void:
 			view[2].show()
 			check(uncovered > 55 and covered > uncovered * 0.90,
 				"El torso conserva su orden junto a la escalera o al desembarco (%s, %d/%d píxeles)" %
-				["experimental" if experimental else "base", covered, uncovered])
-	hall.set_room_visibility(false)
+				["por estancias" if room_visibility else "completo", covered, uncovered])
+	hall.set_room_visibility(true)
 	actor.torch.show()
 	hall.set_process(true)
 
@@ -409,10 +491,11 @@ func verify_stair_depth() -> void:
 func verify_room_view() -> void:
 	session.set_physics_process(false)
 	hall.enemy.set_physics_process(false)
+	hall.enemy.set_process(false)
 	hall.set_process(false)
 	var entrance: StaticBody2D = hall.doors[0]
 	entrance.set_open(false)
-	hall.enemy.position = hall.enemy_spawn()
+	hall.enemy.reset_encounter(hall.enemy_spawn())
 	actor.arrive(0, tile(Vector2(8.42, 3.55)))
 	actor.face(Vector2.RIGHT)
 	hall.set_room_visibility(false)
@@ -427,11 +510,13 @@ func verify_room_view() -> void:
 	var options: Node = hall.get_node("Options")
 	var toggle: CheckButton
 	for node in options.find_children("*", "CheckButton", true, false):
-		if node.text.begins_with("Visibilidad por estancias"):
+		if node.text == "Visibilidad por estancias":
 			toggle = node
-	check(toggle != null and not toggle.button_pressed, "Opciones inicia con el experimento desactivado")
+	check(toggle != null and toggle.button_pressed, "Opciones inicia con la visibilidad por estancias marcada")
 	if toggle == null:
 		return
+	toggle.button_pressed = false
+	hall._process(0.0)
 	toggle.button_pressed = true
 	hall._process(0.0)
 	var view = hall.room_view

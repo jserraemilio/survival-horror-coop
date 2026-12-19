@@ -51,9 +51,10 @@ func _ready() -> void:
 	_change_volume(slider.value)
 	panel.hide()
 
-func add_toggle(title: String, on_toggled: Callable) -> void:
+func add_toggle(title: String, on_toggled: Callable, pressed := false) -> void:
 	var toggle := CheckButton.new()
 	toggle.text = title
+	toggle.set_pressed_no_signal(pressed)
 	toggle.toggled.connect(on_toggled)
 	var box := restart.get_parent()
 	box.add_child(toggle)

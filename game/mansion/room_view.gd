@@ -7,7 +7,7 @@ const STAIRS := Vector2i(Ground.STAIR_FLOOR, 0)
 const THRESHOLD := 0.14 # Baldosas que hay que adentrarse antes de confirmar el cruce.
 const FADE_SECONDS := 0.30
 
-var enabled := false
+var enabled := true
 var active := NO_ROOM
 var levels: Dictionary[int, FLOOR]
 var stair: STAIR

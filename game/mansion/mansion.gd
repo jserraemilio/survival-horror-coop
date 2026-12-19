@@ -17,7 +17,8 @@ var reset_room_view := false
 func _ready() -> void:
 	super._ready()
 	room_view = ROOM_VIEW.new(floors, stair)
-	$Options.add_toggle("Visibilidad por estancias (experimental)", set_room_visibility)
+	reset_room_view = true
+	$Options.add_toggle("Visibilidad por estancias", set_room_visibility, room_view.enabled)
 
 
 func set_room_visibility(enabled: bool) -> void:

@@ -2,9 +2,11 @@ extends Node2D
 ## Piezas de una planta. El padre aporta solo una traslación al espacio 2D.
 const ART := preload("res://game/mansion/surfaces.gd")
 const DOOR := preload("res://game/mansion/door_module.gd")
+const FURNITURE := preload("res://game/mansion/furniture_catalog.gd")
 const HALO := preload("res://art/halo.png")
 const THICK := 0.20
 const WALL_HEIGHT := 2.8
+const FRONT_DIRECTIONS := [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
 
 var floor_id := 0
 var lift := Vector2.ZERO
@@ -194,23 +196,67 @@ func solid(title: String, rect: Rect2, height: float, pivot := Vector2.INF) -> S
 	shape.polygon = local
 	body.add_child(shape)
 	if height * -Ground.UP_PER_METER.y >= -SurvivorPlayer.AIM_ORIGIN.y:
-		var shadow := LightOccluder2D.new()
-		shadow.position = SurvivorPlayer.AIM_ORIGIN + lift
-		shadow.occluder_light_mask = 1 << floor_id
-		shadow.occluder = OccluderPolygon2D.new()
-		shadow.occluder.polygon = local
-		body.add_child(shadow)
+		_add_occluder(body, local)
 	return body
 
 
-func furniture(title: String, rect: Rect2, height: float, texture: Texture2D,
-		offset: Vector2, mirror := false) -> void:
+func _add_occluder(body: StaticBody2D, points: PackedVector2Array) -> void:
+	var shadow := LightOccluder2D.new()
+	shadow.position = SurvivorPlayer.AIM_ORIGIN + lift
+	shadow.occluder_light_mask = 1 << floor_id
+	shadow.occluder = OccluderPolygon2D.new()
+	shadow.occluder.polygon = points
+	body.add_child(shadow)
+
+
+func place_furniture(title: String, center: Vector2, model: Dictionary, facing: FURNITURE.Facing) -> void:
+	var front: Vector2 = FRONT_DIRECTIONS[facing]
+	var size := _furniture_tiles(model.footprint, front)
+	var footprint := Rect2(center - size / 2.0, size)
+	var pivot := center - front * size / 2.0 if model.wall_sort else center
+	var body := solid(title, footprint, 0.0, pivot)
+	var room := PackedInt32Array([room_at(center)])
+	var contact := Node2D.new()
+	contact.z_index = -1
+	contact.position = lift - body.position
+	body.add_child(contact)
+	contact.draw.connect(func():
+		contact.draw_colored_polygon(ART.corners(footprint.grow(0.06)), Color(0.06, 0.04, 0.035, 0.10))
+		contact.draw_colored_polygon(ART.corners(footprint), Color(0.06, 0.04, 0.035, 0.20))
+	)
+	room_art[contact] = room
+	var shadow_size := _furniture_tiles(model.occluder, front)
+	if shadow_size != Vector2.ZERO:
+		var shadow := PackedVector2Array()
+		for point in ART.corners(Rect2(center - shadow_size / 2.0, shadow_size)):
+			shadow.append(point - body.position)
+		_add_occluder(body, shadow)
+
+	var sheet := AtlasTexture.new()
+	sheet.atlas = FURNITURE.ATLAS
+	sheet.region = Rect2(facing * FURNITURE.CELL, model.row * FURNITURE.CELL,
+		FURNITURE.CELL, FURNITURE.CELL)
+	sheet.filter_clip = true
+	var sprite := Sprite2D.new()
+	sprite.texture = sheet
+	sprite.centered = false
+	sprite.offset = -FURNITURE.PIVOT
+	sprite.position = ART.project(center - pivot) + lift
+	body.add_child(sprite)
+	room_art[sprite] = room
+
+
+func _furniture_tiles(size: Vector2, front: Vector2) -> Vector2:
+	var tile_meters := Ground.unproject(Ground.TILE_U).length() / Ground.UNITS_PER_METER
+	return (Vector2(size.y, size.x) if front.x != 0.0 else size) / tile_meters
+
+
+func furniture(title: String, rect: Rect2, height: float, texture: Texture2D, offset: Vector2) -> void:
 	var body := solid(title, rect, height)
 	var sprite := Sprite2D.new()
 	sprite.texture = texture
 	sprite.offset = offset
 	sprite.position = lift
-	sprite.flip_h = mirror
 	body.add_child(sprite)
 	room_art[sprite] = PackedInt32Array([room_at(rect.get_center())])
 

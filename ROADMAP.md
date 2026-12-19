@@ -108,11 +108,17 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 - [x] Revisión visual de subida, bajada, parada, giro y paso por ambos laterales.
 - [ ] Revisar el recorrido en dos equipos.
 
-## Experimental · 0.10.3
+## Aprobado · 0.10.3
 
-- [x] Fundido local por estancias desde Opciones, desactivado al iniciar. Margen en los umbrales y ambos desembarcos visibles desde los peldaños.
+- [x] Fundido local por estancias con margen en los umbrales y ambos desembarcos visibles desde los peldaños. Activado al iniciar desde 0.10.4, con interruptor en Opciones.
 - [x] Regresión de cámara, profundidad, colisiones y ENet local. Comparación de la imagen al volver al dibujo completo.
 - [ ] Valorar si el fundido ayuda a mantener el misterio en una partida cooperativa en dos equipos.
+
+## En revisión · 0.10.4
+
+- [x] Reloj de pie, butaca, cómoda y estantería originales a escala humana, con cuatro giros desde Blender y medidas físicas de autoría.
+- [x] Primera integración en vestíbulo, biblioteca y rellano, con comparación en el mismo encuadre que 0.10.3.
+- [ ] Aprobar las piezas y el método de producción antes de ampliar el mobiliario.
 
 ## Siguiente prueba propuesta
 

@@ -2,7 +2,18 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
-## 0.10.3 · Fundido por estancias · 2026-12-19 · Experimental
+## 0.10.4 · Cuatro muebles a escala humana · 2026-12-19 · En revisión
+
+El reloj, la butaca, la cómoda y la estantería comparten escala con el superviviente. El fundido aprobado arranca activado.
+
+- **Decisión** — Blender conserva la cámara 2:1, genera cuatro giros y exporta las medidas para Godot.
+- **Pruebas automáticas** — Huellas, recorrido, escaleras y ENet local verificados.
+- **Revisión visual** — Mismos encuadres antes y después, con comprobación del orden y las sombras.
+- **Pendiente** — Aprobar las cuatro piezas y el método.
+
+[Captura del juego](devlog/mansion-104-mobiliario.png)
+
+## 0.10.3 · Fundido por estancias · 2026-12-19 · Aprobada
 
 Cada jugador puede activarlo en Opciones. Los interiores se funden al cruzar el umbral.
 

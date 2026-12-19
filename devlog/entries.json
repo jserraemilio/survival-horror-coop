@@ -265,12 +265,25 @@
   {
     "version": "0.10.3",
     "date": "2026-12-19",
-    "status": "Experimental",
+    "status": "Aprobada",
     "title": "Fundido por estancias",
     "text": "Cada jugador puede activarlo en Opciones. Los interiores se funden al cruzar el umbral.",
     "decision": "El margen estabiliza el cruce y se muestran ambos desembarcos durante la subida o la bajada.",
     "auto": "Regresiones headless, cámara y dos clientes ENet locales.",
     "visual": "Revisados el fundido, la profundidad de la escalera y la restauración de la imagen a cámara fija.",
     "pending": "Valorar la exploración en dos equipos."
+  },
+  {
+    "version": "0.10.4",
+    "date": "2026-12-19",
+    "status": "En revisión",
+    "title": "Cuatro muebles a escala humana",
+    "text": "El reloj, la butaca, la cómoda y la estantería comparten escala con el superviviente. El fundido aprobado arranca activado.",
+    "decision": "Blender conserva la cámara 2:1, genera cuatro giros y exporta las medidas para Godot.",
+    "auto": "Huellas, recorrido, escaleras y ENet local verificados.",
+    "visual": "Mismos encuadres antes y después, con comprobación del orden y las sombras.",
+    "pending": "Aprobar las cuatro piezas y el método.",
+    "image": "mansion-104-mobiliario.png",
+    "alt": "Capturas a escala lógica con el superviviente en la misma marca. Arriba, reloj, sillón, consola y estantería de 0.10.3. Abajo, reloj, butaca, cómoda y estantería de Blender en 0.10.4."
   }
 ]

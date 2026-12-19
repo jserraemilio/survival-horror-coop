@@ -1,4 +1,4 @@
-# Producción de personajes
+# Producción de arte
 
 El piloto usa Blender 4.5.17 LTS en Windows. El modelo editable, con ropa, esqueleto, acciones y texturas empaquetadas, es [survivor.blend](survivor.blend). Godot carga el atlas y el recurso de animaciones desde [art/survivor](../art/survivor). El concepto de vestuario es [survivor-concept.png](survivor-concept.png).
 
@@ -41,3 +41,20 @@ Desde 0.9 se añaden 208 fotogramas en dos atlas. El descenso a la rodilla y el 
 El concepto se generó con esta indicación.
 
 > Stylized-concept reference sheet for our ORIGINAL isometric survival horror game, one adult survivor with realistically proportioned lean build, late 30s, close-cropped dark brown hair, natural human face. Full body and boots always visible. Same character in two adjacent orthographic modeling views, front three-quarter and rear three-quarter, no labels. Subdued olive gray weathered canvas field jacket, faded dark charcoal cargo trousers with knee wear, dark leather lace-up work boots, compact dark russet canvas utility pack with straps, subtle muted red neckerchief. Natural clothing construction and pockets, purposeful civilian survival gear. Restrained realism and grounded proportions, volume and clear garment silhouette at small scale. Neutral gentle studio light and plain warm charcoal backdrop. Our supplied mansion reference is mood and materials only. Original outfit and silhouette, no imitation of any game artwork, no graphic violence. Concept art for a 3D model, no UI.
+
+## Producción de mobiliario
+
+[mansion-furniture.blend](mansion-furniture.blend) contiene las cuatro piezas originales, con mallas y materiales editables y sin recursos externos. El método reutiliza la cámara ortográfica a 30°, los 43 px por metro de planta, la luz base de los personajes y la reducción a píxel 2×. El indicador de escala vertical es 37,24 px/m. El render mantiene la cámara inmóvil y gira la pieza en intervalos de 90°.
+
+| Pieza | Ancho × fondo × alto (m) | Huella (m) | Sección de sombra a 1,10 m (m) |
+| --- | --- | --- | --- |
+| Reloj | 0,64 × 0,40 × 2,18 | 0,64 × 0,37 | 0,52 × 0,295 |
+| Butaca | 0,94 × 0,94 × 1,03 | 0,89 × 0,89 | Libre |
+| Cómoda | 1,24 × 0,63 × 0,94 | 1,15 × 0,535 | Libre |
+| Estantería | 1,63 × 0,47 × 2,12 | 1,63 × 0,45 | 1,49 × 0,385 |
+
+1. Decide la envolvente y la huella en metros. Separa el modelo en una colección con un nodo vacío raíz del mismo nombre. Su origen corresponde al centro de apoyo, con el suelo en Z = 0 y el frontal hacia −Y. Escribe el ancho y fondo de la huella en `footprint_m`, las tres cotas en `size_m` y `wall_sort` si la pieza se adosa. Añade `occluder_m` cuando tenga volumen a la altura de la mano.
+2. Construye los volúmenes y revisa la silueta antes de añadir veta, desgaste y herrajes. Usa las superficies y la luz del [concepto](../references/concept.png) como referencia. Reserva los detalles de mayor contraste para lo que se distinga a escala lógica, como la esfera, los tiradores y las baldas.
+3. Ejecuta `.\tools\art\render-furniture.ps1`. El exportador comprueba proyección, dimensiones, apoyo, contenido y márgenes. Escribe [el atlas](../art/furniture/mansion.png) y [el catálogo de Godot](../game/mansion/furniture_catalog.gd). Cada fila contiene las cuatro vistas y cada celda de 160 px conserva el pivote (80, 108). `-RebuildModel` también reconstruye el archivo desde [build_furniture.py](../tools/art/build_furniture.py) y sobrescribe las ediciones directas del archivo Blender.
+4. Importa los recursos con Godot y coloca la pieza en `layout.gd` con `place_furniture` y el rumbo del frontal (`POS_V`, `POS_U`, `NEG_V`, `NEG_U`). Godot intercambia ancho y fondo cuando el frente mira a U. El reloj y la estantería se ordenan por el centro del borde posterior. Los muebles exentos se ordenan por el centro de apoyo. El oclusor usa la sección a la altura de la mano y sube con la planta junto al sprite.
+5. Rodea el mueble con el superviviente, prueba la linterna y cruza el umbral. Compara los encuadres con `tests/mansion_furniture.gd` y revisa el resultado a la distancia normal de cámara.

@@ -36,7 +36,9 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 
 El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen comienza al 50 % cada vez que se inicia el juego. En cooperativo, cada ventana tiene sus propios controles de sonido y Escape no pausa la partida compartida.
 
-En la mansión, **Escape → Visibilidad por estancias (experimental)** alterna el fundido local. Empieza desactivado. Cruza el vano del vestíbulo, vuelve sobre tus pasos y compara ambas vistas. En la escalera se revelan ambos desembarcos durante el tránsito. En cooperativo puedes activar la casilla en una sola ventana.
+En la mansión, el fundido por estancias empieza activado. **Escape → Visibilidad por estancias** permite desactivarlo en esa ventana durante el desarrollo. Cruza el vano del vestíbulo y vuelve sobre tus pasos para comparar ambas vistas. En la escalera se revelan ambos desembarcos durante el tránsito.
+
+Para revisar el mobiliario de 0.10.4, acércate al reloj, la butaca y la cómoda del vestíbulo. En la biblioteca, compara la altura de las estanterías con el superviviente y mira la butaca de lectura desde atrás. Enciende y apaga la linterna y rodea la butaca del vestíbulo para ver cómo se ordena con el personaje. El [diario](devlog/index.html#v0.10.4) compara las mismas posiciones con 0.10.3.
 
 Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. Las puertas vuelven a su estado inicial y ambos jugadores regresan al vestíbulo. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen, el silencio y el ajuste del indicador de cada ventana.
 
@@ -111,9 +113,9 @@ La [comparativa de distancias](GAME_DESIGN.md#distancias-en-planta--091) recoge 
 
 ## Ampliar la mansión
 
-1. En [layout.gd](game/mansion/layout.gd), declara primero las estancias de cada planta con `room`, un `Rect2` en la cuadrícula de baldosas, su nombre y su textura. En el modo experimental, el mobiliario y la luz se asignan por su posición en planta y los tramos de muro, marcos y puertas por las estancias que tocan. Usa `U` y `V` para los tramos.
+1. En [layout.gd](game/mansion/layout.gd), declara primero las estancias de cada planta con `room`, un `Rect2` en la cuadrícula de baldosas, su nombre y su textura. El mobiliario y la luz se asignan por su posición en planta y los tramos de muro, marcos y puertas por las estancias que tocan. Usa `U` y `V` para los tramos.
 2. En un límite compartido, dibuja el muro una vez y reserva el ancho del vano entre dos tramos. Coloca `arch` para un paso abierto o añade la pieza devuelta por `door` a la lista de puertas. El orden de esa lista es el mismo en ambos clientes.
-3. Reutiliza `furniture`, `crates`, `rug` y `light` de [floor.gd](game/mansion/floor.gd). Ajusta la huella a los pies del mueble y comprueba su altura para el oclusor. La planta incorpora las salas a la región que usa A*.
+3. Usa `place_furniture` de [floor.gd](game/mansion/floor.gd) con el centro en baldosas, una pieza del catálogo y la dirección de su frente. El atlas, la huella y el oclusor giran juntos. El [flujo de Blender](art-source/README.md#producción-de-mobiliario) explica cómo añadir piezas. La planta incorpora las salas a la región que usa A*.
 4. Alinea ambos extremos de [stair_link.gd](game/mansion/stair_link.gd) en la misma planta proyectada. [mansion.gd](game/mansion/mansion.gd) coloca el rellano a partir del último peldaño y eleva su dibujo. Ordena los peldaños y los tramos de barandilla en `Hall/Objects` por su huella en planta. Las dos plantas y el tramo tienen capas físicas propias.
 5. Recorre el vano desde ambos lados con y sin linterna, comprueba los pies delante y detrás del mobiliario y repite desde la cámara del invitado.
 
@@ -150,11 +152,12 @@ Para verificar la cámara, repite el recorrido a frecuencias de render diferente
 foreach ($fps in 60,120,144) { & $godot --path . --headless --fixed-fps $fps --script res://tests/camera.gd }
 ```
 
-Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La prueba `check` mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La prueba `camera` mide el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. La prueba de la mansión compara la profundidad de la escalera en ambos modos y comprueba la restauración de la imagen al desactivar el experimento. Guarda las capturas en `.godot/mansion-*.webp`. Añade `--capture-motion` para guardar fotogramas de la subida, las paradas, los giros y la bajada.
+Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La prueba `check` mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La prueba `camera` mide el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. La prueba de la mansión compara la profundidad de la escalera en ambos modos y comprueba la restauración de la imagen al desactivar el fundido. Guarda las capturas en `.godot/mansion-*.webp`. Añade `--capture-motion` para guardar fotogramas de la subida, las paradas, los giros y la bajada. La prueba de mobiliario guarda los cuatro encuadres a escala lógica 1:1 en `.godot/muebles-actual-*.png`.
 
 ```powershell
 & $godot --path . --script res://tests/mansion.gd -- --capture
 & $godot --path . --script res://tests/mansion.gd -- --local-host --port=27935 --capture
+& $godot --path . --script res://tests/mansion_furniture.gd -- --actual
 & $godot --path . --fixed-fps 60 --script res://tests/check.gd -- --capture
 & $godot --path . --fixed-fps 144 --script res://tests/camera.gd -- --pixels
 & $godot --path . --script res://tests/coop.gd -- --local-host --port=27931 --capture
