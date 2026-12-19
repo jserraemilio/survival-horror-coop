@@ -103,7 +103,11 @@ Cada suelo, mueble y luz se funde con su estancia. Los muros compartidos y los m
 
 El reloj de pie tiene caja de nogal, esfera de esmalte y péndulo de latón. La butaca usa cuero granate con capitoné hundido, brazos enrollados y una costura abierta. La cómoda de roble combina cajones rebajados, tiradores caídos y marcas en el barniz. En la estantería de nogal alternan libros de alturas distintas, huecos, una pila horizontal y armarios en la base. El contraste entre la veta, los cantos y las juntas se decide en material y geometría. Los apliques y la linterna del juego iluminan los sprites sobre esa base.
 
-El [método de producción](art-source/README.md#producción-de-mobiliario) conserva la cámara, la proyección vertical y la escala del superviviente. Las medidas y la comparativa de los cuatro modelos quedan a revisión antes de producir más piezas.
+Las cuatro piezas y el [método de producción](art-source/README.md#producción-de-mobiliario) están aprobados. El método conserva la cámara, la proyección vertical y la escala del superviviente. Queda para más adelante un ajuste ligero de contraste y nitidez.
+
+## Mandos del suministro · 0.11.0
+
+Los mandos son cajas metálicas murales dibujadas a la escala de `Ground`. Los pilotos indican circuito abierto, contacto en ámbar y suministro en verde. El interruptor cambia de posición al accionarse. Los dos mandos se funden con su estancia. La puerta de servicio reutiliza la hoja y el marco existentes con refuerzos y un piloto propio.
 
 ## Cómo evaluar la siguiente pasada
 

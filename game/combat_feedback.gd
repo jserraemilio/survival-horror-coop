@@ -46,6 +46,8 @@ func _make_sound(kind: String) -> AudioStreamWAV:
 		"hit", "damage": duration = 0.16
 		"windup": duration = 0.29
 		"reload_start": duration = 0.20
+		"power_contact": duration = 0.27
+		"power_on": duration = 0.65
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4197
 	var data := PackedByteArray()
@@ -71,6 +73,16 @@ func _make_sound(kind: String) -> AudioStreamWAV:
 				sample = _metal_click(t, noise, 1150.0) + _metal_click(t - 0.032, noise, 715.0)
 			"dry":
 				sample = _metal_click(t, noise, 1750.0)
+			"power_fuse":
+				sample = _metal_click(t, noise, 970.0) + _metal_click(t - 0.046, noise, 1370.0)
+			"power_contact":
+				sample = _metal_click(t, noise, 735.0) + 0.23 * sin(TAU * 116.0 * t) * sin(PI * t / duration)
+			"power_release":
+				sample = _metal_click(t, noise, 350.0) + _metal_click(t - 0.028, noise, 226.0)
+			"power_on":
+				sample = 0.28 * low_noise * exp(-38.0 * t) + _metal_click(t - 0.16, noise, 480.0) \
+						+ 0.25 * sin(TAU * 84.0 * t) * sin(PI * t / duration) \
+						+ 0.14 * sin(TAU * 168.0 * t) * sin(PI * t / duration)
 		data.encode_s16(i * 2, int(clampf(sample, -0.95, 0.95) * 32767))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS

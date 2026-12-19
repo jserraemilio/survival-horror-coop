@@ -4,6 +4,7 @@ extends Node
 const PORT := 27841
 const LOOPBACK := "127.0.0.1"
 const SECOND_FACING := Vector2(-1, -0.35)
+const POWER := preload("res://game/mansion/power_puzzle.gd")
 
 var hall
 var local: SurvivorPlayer
@@ -35,11 +36,12 @@ var guest_inventory: Array = []
 var guest_health := -1
 var absent_guest: SurvivorPlayer
 var coop_started := false
-var local_holds_rescue := false
-var guest_holds_rescue := false
+var local_holds_interact := false
+var guest_holds_interact := false
 var sent_inventory_revision := -1
 var sent_scene_revision := -1
 var sent_doors := PackedByteArray()
+var sent_power_phase := -1
 var inventory_synced := false
 var partner_armed := true
 var local_mark: Polygon2D
@@ -127,7 +129,7 @@ func _add_guest(id: int) -> void:
 	guest_motion = Vector2.ZERO
 	guest_aim = SECOND_FACING.normalized()
 	guest_aiming = false
-	guest_holds_rescue = false
+	guest_holds_interact = false
 	last_guest_shot = 0
 	if is_instance_valid(absent_guest):
 		other = absent_guest
@@ -140,6 +142,7 @@ func _add_guest(id: int) -> void:
 			other.combat.inventory.restore(guest_inventory)
 			other.combat.health = guest_health
 	coop_started = true
+	_power_crew_changed()
 	sent_inventory_revision = -1
 	sent_scene_revision = -1
 	joined = true
@@ -150,11 +153,14 @@ func _remove_guest(id: int) -> void:
 	if id != guest_id:
 		return
 	var combat: PlayerCombat = other.combat
+	if hall.power != null and hall.power.return_guest_fuse(other, hall.scene_items):
+		hall.show_notice("El fusible de J2 ha vuelto a la biblioteca.")
 	guest_inventory = combat.inventory.snapshot()
 	guest_health = combat.health
 	joined = false
 	guest_id = 0
-	guest_holds_rescue = false
+	guest_holds_interact = false
+	_power_crew_changed()
 	if survival.rescuer == other:
 		survival.cancel()
 	if combat.life_state == PlayerCombat.Life.ACTIVE:
@@ -231,8 +237,8 @@ func request_restart() -> void:
 
 func _reset_encounter() -> void:
 	survival.reset()
-	local_holds_rescue = false
-	guest_holds_rescue = false
+	local_holds_interact = false
+	guest_holds_interact = false
 	if is_instance_valid(absent_guest):
 		absent_guest.get_parent().remove_child(absent_guest)
 		absent_guest.queue_free()
@@ -258,6 +264,7 @@ func _reset_encounter() -> void:
 	sent_inventory_revision = -1
 	sent_scene_revision = -1
 	sent_doors.clear()
+	sent_power_phase = -1
 	inventory_synced = false
 	hall.inventory_panel.reset_inventory_ui()
 	hall.refresh_view()
@@ -267,7 +274,7 @@ func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
 	var focused := DisplayServer.get_name() == "headless" or get_window().has_focus()
 	var accepts_input: bool = can_act(local) and not hall.blocks_world_input()
 	var held := focused and accepts_input and motion.is_zero_approx() and Input.is_action_pressed("interact")
-	local_holds_rescue = held
+	local_holds_interact = held
 	if not accepts_input:
 		motion = Vector2.ZERO
 		aim = local.direction
@@ -280,6 +287,9 @@ func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
 	var reload := weapon_controls and Input.is_action_just_pressed("reload")
 	var context_use := use and not survival.can_revive(local, companion_of(local))
 	var pickup_id: int = hall.scene_items.nearest(local) if context_use else 0
+	var fixture := POWER.Target.NONE
+	if hall.power != null and context_use and pickup_id == 0:
+		fixture = hall.power.target(local)
 	var shot_aim := Vector2.ZERO
 	if shoot:
 		shot_aim = local.aim_from_cursor(local.get_global_mouse_position())
@@ -287,17 +297,19 @@ func _controls(motion: Vector2, aim: Vector2, light: bool, use: bool) -> void:
 	if peer == null or hosting:
 		if survival.defeat == EncounterSurvival.Defeat.NONE:
 			local.apply_motion(motion * (local.combat.aiming_speed if aiming else 1.0), aim, get_physics_process_delta_time())
-		_actions(local, light, context_use, pickup_id)
+		_actions(local, light, context_use, pickup_id, fixture)
 		_combat_action(local, shoot, reload, shot_aim)
 	elif joined:
 		if accepts_input and local.aid_progress < 0.0:
 			local.face(aim)
 		_move.rpc_id(1, motion, aim, encounter, held)
 		if light or context_use:
-			var entrance: int = hall.nearest_door(local) if context_use and pickup_id == 0 else -1
+			var entrance := -1
+			if context_use and pickup_id == 0 and fixture == POWER.Target.NONE:
+				entrance = hall.nearest_door(local)
 			var opened: bool = entrance >= 0 and hall.doors[entrance].is_open
 			_request.rpc_id(1, light, context_use and inventory_synced, pickup_id, opened, encounter,
-					local.floor_id, entrance)
+					local.floor_id, entrance, fixture)
 		if shoot or reload or aiming != sent_aiming:
 			_send_guest_combat(aiming, shoot, reload, shot_aim)
 			sent_aiming = aiming
@@ -404,7 +416,7 @@ func _combat_input(aiming: bool, shoot: bool, reload: bool, aim: Vector2, round_
 		_guest_shot_result.rpc_id(guest_id, shot_id, result, other.direction, encounter, floor_id)
 
 
-func _actions(actor: SurvivorPlayer, light: bool, use: bool, pickup_id := 0) -> void:
+func _actions(actor: SurvivorPlayer, light: bool, use: bool, pickup_id := 0, fixture := POWER.Target.NONE) -> void:
 	if not can_act(actor) or actor.aid_progress >= 0.0:
 		return
 	if light:
@@ -417,6 +429,14 @@ func _actions(actor: SurvivorPlayer, light: bool, use: bool, pickup_id := 0) -> 
 			message = pickup.message
 			if pickup.taken > 0:
 				_present_actor_action(actor, SurvivorAnimation.Action.PICKUP, row.at - actor.position)
+		elif fixture != POWER.Target.NONE:
+			if hall.power != null:
+				var before: int = hall.power.phase
+				message = hall.power.interact(actor, fixture)
+				if hall.power.phase != before:
+					_present_actor_action(actor, SurvivorAnimation.Action.INTERACT,
+							hall.power.service.global_position - actor.position)
+					_present_power_change(before)
 		else:
 			var index: int = hall.nearest_door(actor)
 			if index >= 0:
@@ -432,6 +452,10 @@ func actor_damaged(actor: SurvivorPlayer, amount := 0) -> void:
 			or actor.combat.life_state != PlayerCombat.Life.ACTIVE:
 		return
 	actor.combat.health = maxi(0, actor.combat.health - amount)
+	if hall.power != null:
+		var before: int = hall.power.phase
+		hall.power.on_damage(actor)
+		_present_power_change(before)
 	survival.on_damage(actor, companion_of(actor), coop_started)
 	match actor.combat.life_state:
 		PlayerCombat.Life.ACTIVE:
@@ -547,19 +571,23 @@ func _sync_inventory(inventory) -> void:
 	var doors := PackedByteArray()
 	for entrance in hall.doors:
 		doors.append(int(entrance.is_open) | (int(entrance.locked) << 1))
-	if not changed and not scene_changed and doors == sent_doors:
+	var phase: int = hall.power.phase if hall.power != null else -1
+	if not changed and not scene_changed and doors == sent_doors and phase == sent_power_phase:
 		return
 	_inventory_state.rpc_id(guest_id, inventory.snapshot() if changed else [],
-		hall.scene_items.rows.values() if scene_changed else [], scene_changed, doors, encounter)
+		hall.scene_items.rows.values() if scene_changed else [], scene_changed, doors, encounter, phase)
 	sent_inventory_revision = inventory.revision
 	sent_scene_revision = hall.scene_items.revision
 	sent_doors = doors
+	sent_power_phase = phase
 
 @rpc("authority", "call_remote", "reliable")
-func _inventory_state(data: Array, ground: Array, scene_changed: bool, doors: PackedByteArray, round_id: int) -> void:
+func _inventory_state(data: Array, ground: Array, scene_changed: bool, doors: PackedByteArray,
+		round_id: int, phase: int) -> void:
 	if hosting or not joined or round_id < encounter:
 		return
 	_accept_encounter(round_id)
+	var initial := not inventory_synced
 	if not data.is_empty():
 		local.get_node("Combat").inventory.restore(data)
 		inventory_synced = true
@@ -570,6 +598,11 @@ func _inventory_state(data: Array, ground: Array, scene_changed: bool, doors: Pa
 		entrance.locked = (doors[i] & 2) != 0
 		if entrance.is_open != ((doors[i] & 1) != 0):
 			entrance.set_open((doors[i] & 1) != 0)
+	if hall.power != null:
+		var before: int = hall.power.phase
+		hall.power.present(phase)
+		if not initial:
+			_present_power_change(before)
 
 
 # Motion is replaceable. Discrete actions must arrive once and in order.
@@ -581,19 +614,19 @@ func _move(motion: Vector2, aim: Vector2, round_id: int, held := false) -> void:
 	if motion.is_finite() and aim.is_finite():
 		guest_motion = motion.limit_length()
 		guest_aim = aim.normalized()
-		guest_holds_rescue = held and guest_motion.is_zero_approx()
+		guest_holds_interact = held and guest_motion.is_zero_approx()
 		input_age = 0.0
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _request(light: bool, use: bool, pickup_id: int, was_open: bool, round_id: int,
-		floor_id := 0, entrance := 0) -> void:
+		floor_id := 0, entrance := 0, fixture := POWER.Target.NONE) -> void:
 	if not hosting or not joined or multiplayer.get_remote_sender_id() != guest_id \
 			or round_id != encounter or other.floor_id != floor_id:
 		return
-	if use and pickup_id == 0:
+	if use and pickup_id == 0 and fixture == POWER.Target.NONE:
 		use = entrance >= 0 and entrance == hall.nearest_door(other) and was_open == hall.doors[entrance].is_open
-	_actions(other, light, use, pickup_id)
+	_actions(other, light, use, pickup_id, fixture)
 
 
 func _physics_process(delta: float) -> void:
@@ -642,17 +675,64 @@ func _tick_authority(delta: float) -> void:
 		input_age += delta
 		if input_age > 0.25:
 			guest_motion = Vector2.ZERO
-			guest_holds_rescue = false
+			guest_holds_interact = false
 		if survival.defeat == EncounterSurvival.Defeat.NONE:
 			var slow := guest_aiming and other.aid_progress < 0.0 and other.combat.inventory.equipped != 0 and can_act(other)
 			other.visual_aiming = slow
 			other.apply_motion(guest_motion * (other.combat.aiming_speed if slow else 1.0), guest_aim, delta)
-	survival.advance(delta, local, companion, local_holds_rescue, joined and guest_holds_rescue)
+	survival.advance(delta, local, companion, local_holds_interact, joined and guest_holds_interact)
+	if hall.power != null:
+		_tick_power(delta, companion)
 	for actor in [local, companion]:
 		if not is_instance_valid(actor):
 			continue
 		if survival.defeat != EncounterSurvival.Defeat.NONE or not actor.combat.is_active():
 			actor.update_pose(Vector2.ZERO)
+
+
+func _tick_power(delta: float, companion: SurvivorPlayer) -> void:
+	if survival.defeat != EncounterSurvival.Defeat.NONE:
+		if hall.power.phase == POWER.Phase.CONTACT:
+			_power_crew_changed()
+		return
+	var before: int = hall.power.phase
+	var operator: SurvivorPlayer = hall.power.switch_request
+	var message: String = hall.power.advance(delta, local, other if joined else null,
+			local_holds_interact and not survival.can_revive(local, companion),
+			joined and guest_holds_interact and not survival.can_revive(other, local))
+	if is_instance_valid(operator):
+		_send_notice(operator, message)
+		if before != POWER.Phase.POWERED and hall.power.phase == POWER.Phase.POWERED:
+			_present_actor_action(operator, SurvivorAnimation.Action.INTERACT,
+					hall.power.upper_switch.global_position - operator.position)
+	_present_power_change(before)
+
+
+func _power_crew_changed() -> void:
+	if hall.power != null:
+		var before: int = hall.power.phase
+		hall.power.crew_changed()
+		_present_power_change(before)
+
+
+func _present_power_change(before: int) -> void:
+	if before == hall.power.phase:
+		return
+	var panel: Node2D = hall.power.service
+	var sound: String
+	match hall.power.phase:
+		POWER.Phase.INSTALLED:
+			sound = "power_release" if before == POWER.Phase.CONTACT else "power_fuse"
+		POWER.Phase.CONTACT:
+			sound = "power_contact"
+		POWER.Phase.POWERED:
+			panel = hall.power.upper_switch
+			sound = "power_on"
+			hall.show_notice("Suministro restablecido · Cierre de seguridad liberado")
+		_:
+			return
+	hall.feedback(panel.global_position, sound, Vector2.RIGHT, panel.floor_id)
+
 
 func _tick_combat(actor: CharacterBody2D, delta: float) -> void:
 	var combat = actor.get_node("Combat")

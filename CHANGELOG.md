@@ -2,14 +2,25 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
-## 0.10.4 · Cuatro muebles a escala humana · 2026-12-19 · En revisión
+## 0.11.0 · Restablecer la energía · 2026-12-19 · Jugable
+
+El fusible de la biblioteca alimenta el cuadro de servicio. Una persona sostiene la palanca y la otra acciona el interruptor del rellano para liberar la puerta de seguridad.
+
+- **Decisión** — El anfitrión decide el contacto. Sin invitado se puede usar un puente de 30 segundos.
+- **Pruebas automáticas** — Recorrido a pie, roles invertidos en ENet local, desconexión y reinicio.
+- **Revisión visual** — Revisados los mandos y el cierre con el fundido activo.
+- **Pendiente** — Evaluar la coordinación y la presión del infectado en dos equipos.
+
+[Captura del juego](devlog/mansion-110-servicio.webp)
+
+## 0.10.4 · Cuatro muebles a escala humana · 2026-12-19 · Aprobada
 
 El reloj, la butaca, la cómoda y la estantería comparten escala con el superviviente. El fundido aprobado arranca activado.
 
 - **Decisión** — Blender conserva la cámara 2:1, genera cuatro giros y exporta las medidas para Godot.
 - **Pruebas automáticas** — Huellas, recorrido, escaleras y ENet local verificados.
 - **Revisión visual** — Mismos encuadres antes y después, con comprobación del orden y las sombras.
-- **Pendiente** — Aprobar las cuatro piezas y el método.
+- **Pendiente** — Afinar más adelante el contraste y la nitidez.
 
 [Captura del juego](devlog/mansion-104-mobiliario.png)
 

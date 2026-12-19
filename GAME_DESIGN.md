@@ -8,7 +8,7 @@ La referencia de ritmo es Resident Evil. Queremos que cada desplazamiento tenga 
 
 ## Qué se puede jugar ahora
 
-Una o dos personas pueden recorrer el vestíbulo, el pasillo, la biblioteca y el cuarto de servicio. Cada una tiene su cámara y dirige su haz independientemente del movimiento. La llave abre la puerta del pasillo. Antes de cerrar una puerta, el anfitrión comprueba que el umbral esté libre. El prototipo tiene condiciones de derrota. La victoria sigue por definir.
+Una o dos personas pueden recorrer el vestíbulo, el pasillo, la biblioteca y el cuarto de servicio. Cada una tiene su cámara y dirige su haz independientemente del movimiento. La llave abre la puerta del pasillo. Antes de cerrar una puerta, el anfitrión comprueba que el umbral esté libre. El primer objetivo del encuentro es restablecer la energía y abrir la puerta de seguridad.
 
 El primer encuentro añade una pistola, munición limitada y una criatura lenta con visión, oído y ataque cercano. El jugador apunta manteniendo el botón derecho y se desplaza más despacio. La criatura recuerda durante unos segundos dónde vio u oyó a un jugador. En solitario, perder toda la vida provoca la derrota.
 
@@ -25,6 +25,12 @@ La escalera del vestíbulo lleva a un rellano alto. Se recorre con WASD, con esp
 El infectado actual recorre la planta baja por los pasos abiertos. Los disparos, la percepción, las recogidas y los rescates distinguen la planta baja, el tramo y el rellano. La marcha y la colisión del personaje mantienen la escala de `Ground`.
 
 La visibilidad por estancias está aprobada y empieza activada en cada cámara. Opciones conserva el interruptor local para comparar el dibujo completo durante el desarrollo. Cada jugador ve el interior de su estancia. Al adentrarse unos centímetros tras un umbral, la vista funde simultáneamente la estancia anterior y la nueva durante 300 ms. Entre peldaños quedan visibles el vestíbulo y el rellano. Las puertas mantienen el bloqueo físico y las sombras de linterna.
+
+## Restablecer la energía · 0.11.0
+
+La nota de mantenimiento da las instrucciones. El fusible obliga a entrar en la biblioteca, por donde patrulla el infectado. Una vez instalado, el cuadro de servicio y el interruptor del rellano obligan a ocupar plantas distintas. El contacto se mantiene con **E** mientras el jugador siga al alcance, quieto y activo. Un golpe abre el circuito. El interruptor solo funciona durante el contacto. El suministro queda enclavado y libera la puerta que protege el botiquín de servicio.
+
+El anfitrión resuelve la recogida, el consumo y el cierre. Si J2 se desconecta llevando el fusible, el repuesto vuelve a la biblioteca. Sin invitado se puede activar un puente de 30 segundos y recorrer la escalera. El fusible instalado se conserva si el puente caduca. Al reiniciar vuelven el fusible, la corriente cortada y la puerta cerrada.
 
 ## Incapacitación y derrota
 
@@ -66,6 +72,6 @@ El golpe compara los pies de ambos actores en cada paso de la embestida. El arco
 
 ## Preguntas de diseño
 
-El bucle principal sigue pendiente. Una primera hipótesis sería explorar juntos, separarse para alcanzar dos mecanismos y reagruparse al abrir un acceso. Probar primero si ambos pueden comunicarse y entender los cambios de luz y de puerta desde cámaras distintas.
+El bucle principal sigue pendiente. El objetivo de energía permite evaluar cómo se siente explorar juntos, separarse para alcanzar los mecanismos y reunirse ante el acceso. Queda por probar cómo se comunican dos jugadores y si entienden las señales desde cámaras distintas.
 
 Queda por decidir si conviene incentivar la separación, qué recursos merece la pena repartirse, qué consecuencias tiene quedarse sin luz. Ninguna de estas opciones se da por aprobada.

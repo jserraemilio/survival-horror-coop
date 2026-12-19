@@ -6,6 +6,8 @@ const DEFINITIONS := [
 	preload("res://game/inventory/items/medkit.tres"),
 	preload("res://game/inventory/items/key.tres"),
 	preload("res://game/inventory/items/note.tres"),
+	preload("res://game/inventory/items/service_note.tres"),
+	preload("res://game/inventory/items/fuse.tres"),
 ]
 
 static var items: Dictionary = {}

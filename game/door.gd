@@ -5,6 +5,7 @@ var is_open := false
 var locked := true
 var starts_locked := true
 var floor_id := 0
+var needs_power := false
 
 
 func in_reach(actor: Node2D) -> bool:
@@ -37,6 +38,8 @@ func interact(actor: Node2D) -> String:
 	if not in_reach(actor) or (is_open and occupied()):
 		return ""
 	if locked:
+		if needs_power:
+			return "El cierre de seguridad no tiene corriente."
 		var inventory = actor.get_node("Combat").inventory
 		if inventory.consume("key", 1) == 0:
 			return "Hace falta la llave del vestíbulo."
@@ -64,9 +67,13 @@ func prompt(actor: Node2D) -> String:
 	if not in_reach(actor):
 		return ""
 	if locked:
+		if needs_power:
+			return "[E]   Puerta de seguridad sin corriente"
 		if actor.get_node("Combat").inventory.count("key") > 0:
 			return "[E]   Desbloquear puerta"
 		return "[E]   Puerta cerrada con llave"
+	if needs_power and not is_open:
+		return "[E]   Abrir puerta de seguridad"
 	if is_open and occupied():
 		return "Despeja el umbral para cerrar"
 	return "[E]   Cerrar puerta" if is_open else "[E]   Abrir puerta"

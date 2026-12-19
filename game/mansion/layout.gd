@@ -7,9 +7,12 @@ const FACING := FURNITURE.Facing
 const U := Vector2.RIGHT
 const V := Vector2.DOWN
 const TABLE := preload("res://art/table.png")
+const SERVICE_PANEL := Vector2(13.93, 6.32)
+const UPPER_SWITCH := Vector2(0.28, 1.55)
+const FUSE_TILE := Vector2(13.58, -2.96)
 
 
-static func ground(floor: FLOOR, doors: Array[StaticBody2D]) -> void:
+static func ground(floor: FLOOR, doors: Array[StaticBody2D]) -> StaticBody2D:
 	floor.room("Vestíbulo", Rect2(0, 0, 9, 8), ART.BOARDS)
 	floor.room("Pasillo", Rect2(9, 2, 7, 3), ART.STONE)
 	floor.room("Biblioteca", Rect2(9, -5, 7, 7), ART.BOARDS, Color("ab9681"))
@@ -17,7 +20,7 @@ static func ground(floor: FLOOR, doors: Array[StaticBody2D]) -> void:
 	_entrance(floor, doors)
 	_corridor(floor, doors)
 	_library(floor)
-	_service(floor)
+	return _service(floor, doors)
 
 
 static func _entrance(floor: FLOOR, doors: Array[StaticBody2D]) -> void:
@@ -48,9 +51,9 @@ static func _corridor(floor: FLOOR, doors: Array[StaticBody2D]) -> void:
 	doors.append(floor.door(Vector2(11.10, 2), U, 1.75, false))
 	floor.wall(Vector2(12.85, 2), U, 3.15, [[1.30, 1.35, 1.06, 2.19, ART.PICTURE]])
 	floor.wall(Vector2(16, 2), V, 3, [], 2.8, Color.WHITE, true)
-	floor.wall(Vector2(9, 5), U, 4.10, [], 2.8, Color.WHITE, true)
-	floor.arch(Vector2(13.10, 5), U, 1.80)
-	floor.wall(Vector2(14.90, 5), U, 1.10)
+	floor.wall(Vector2(9, 5), U, 4.93, [], 2.8, Color.WHITE, true)
+	floor.arch(Vector2(13.93, 5), U, 1.72)
+	floor.wall(Vector2(15.65, 5), U, 0.35)
 	floor.light(Vector2(9.92, 2.50), 1.94, 155, 1.28)
 	floor.light(Vector2(14.6, 2.8), 1.63, 117, 0.77, Color("9ab0d4"))
 
@@ -72,16 +75,22 @@ static func _library(floor: FLOOR) -> void:
 	floor.light(Vector2(9.48, -1.35), 1.92, 140, 1.30)
 
 
-static func _service(floor: FLOOR) -> void:
+static func _service(floor: FLOOR, doors: Array[StaticBody2D]) -> StaticBody2D:
 	var tint := Color("a1aca4")
 	floor.wall(Vector2(12, 5), V, 5, [[2.6, 0.0, 1.94, 1.94, ART.SCONCE]], 2.8, tint)
 	floor.wall(Vector2(16, 5), V, 5, [], 2.8, tint, true)
 	floor.wall(Vector2(12, 10), U, 4, [], 2.8, tint, true)
+	floor.wall(Vector2(13.65, 5), V, 2.12, [], 2.8, tint)
+	var gate := floor.door(Vector2(13.65, 7.12), V, 1.60, true)
+	gate.needs_power = true
+	doors.append(gate)
+	floor.wall(Vector2(13.65, 8.72), V, 1.28, [], 2.8, tint)
 	floor.crates(Rect2(12.38, 6.05, 0.91, 1.08), true)
 	floor.crates(Rect2(12.45, 8.33, 1.03, 1.08), false)
 	floor.crates(Rect2(14.42, 8.55, 1.07, 0.95), true)
 	floor.light(Vector2(12.42, 7.60), 1.93, 150, 1.52)
 	floor.light(Vector2(15.15, 6.4), 1.35, 115, 0.50, Color("99b8dc"))
+	return gate
 
 
 static func upper(floor: FLOOR, landing: Vector2, stair_width: float) -> void:

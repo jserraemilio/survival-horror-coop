@@ -114,11 +114,18 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 - [x] Regresión de cámara, profundidad, colisiones y ENet local. Comparación de la imagen al volver al dibujo completo.
 - [ ] Valorar si el fundido ayuda a mantener el misterio en una partida cooperativa en dos equipos.
 
-## En revisión · 0.10.4
+## Aprobado · 0.10.4
 
 - [x] Reloj de pie, butaca, cómoda y estantería originales a escala humana, con cuatro giros desde Blender y medidas físicas de autoría.
 - [x] Primera integración en vestíbulo, biblioteca y rellano, con comparación en el mismo encuadre que 0.10.3.
-- [ ] Aprobar las piezas y el método de producción antes de ampliar el mobiliario.
+- [x] Aprobadas las cuatro piezas y el método de producción. El contraste y la nitidez quedan para un ajuste posterior.
+
+## Implementado · 0.11.0
+
+- [x] Nota de mantenimiento, fusible en la biblioteca y cierre de seguridad en el cuarto de servicio existente.
+- [x] Palanca e interruptor en plantas distintas con pilotos, sonidos y puente temporal para jugar en solitario.
+- [x] Recorrido a pie, autoridad del anfitrión, roles invertidos, desconexión y reinicio verificados en ENet local.
+- [ ] Evaluar el ritmo de la separación y la coordinación con el infectado activo en dos equipos.
 
 ## Siguiente prueba propuesta
 
@@ -130,5 +137,5 @@ Jugar en dos equipos en la misma red. Evaluar el retardo de J2, el tiempo que se
 
 - Legibilidad de la silueta detrás de muebles altos y precisión de los oclusores 2D a la altura de la mano.
 - Percepción de velocidad, intensidad del haz y comodidad del seguimiento de cámara.
-- Primer puzle cooperativo y bucle de exploración. El orden depende de la prueba de red.
+- Bucle de exploración tras evaluar el primer objetivo cooperativo.
 - Animaciones definitivas, sonido, criaturas y progresión quedan para iteraciones futuras. Balancear daño, tiempos de ataque y distribución de recursos tras probar un recorrido completo.

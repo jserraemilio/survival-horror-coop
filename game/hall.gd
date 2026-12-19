@@ -10,6 +10,7 @@ const NAVIGATION := preload("res://game/hall_navigation.gd")
 const COMBAT_FEEDBACK := preload("res://game/combat_feedback.gd")
 const SCENE_ITEMS := preload("res://game/inventory/scene_items.gd")
 const INVENTORY_PANEL := preload("res://game/inventory/inventory_panel.gd")
+const POWER_PUZZLE := preload("res://game/mansion/power_puzzle.gd")
 
 signal feedback_played(kind: String)
 const ENEMY_SPAWN := Vector2(45, -300)
@@ -34,6 +35,7 @@ var inventory_panel := INVENTORY_PANEL.new()
 var notice := ""
 var notice_left := 0.0
 var defeat_screen := DEFEAT_SCREEN.new()
+var power: POWER_PUZZLE
 @onready var session := $Session
 
 @onready var door := get_node_or_null("Objects/Door")
@@ -170,6 +172,10 @@ func refresh_view() -> void:
 
 
 func context_prompt(actor: SurvivorPlayer) -> String:
+	if power != null:
+		var target := power.target(actor)
+		if target != POWER_PUZZLE.Target.NONE:
+			return power.prompt(actor, target, session.joined)
 	var index := nearest_door(actor)
 	if index >= 0:
 		return doors[index].prompt(actor)
@@ -189,6 +195,8 @@ func reset_encounter() -> void:
 	for entrance in doors:
 		entrance.reset_door()
 	scene_items.reset()
+	if power != null:
+		power.reset()
 	notice_left = 0.0
 	enemy.reset_encounter(enemy_spawn())
 	for effect in get_tree().get_nodes_in_group("combat_effects"):

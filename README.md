@@ -1,6 +1,6 @@
 # Survival Horror Coop
 
-Prototipo de survival horror isométrico para una o dos personas. Explora el primer sector de la mansión. Busca la llave del vestíbulo para abrir el pasillo que conecta la biblioteca con el cuarto de servicio. Puedes subir al rellano alto desde el vestíbulo.
+Prototipo de survival horror isométrico para una o dos personas. En la v0.11.0, explora el primer sector de la mansión y restablece la corriente de la puerta de seguridad.
 
 ## Jugar en Windows
 
@@ -24,7 +24,7 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 | W, A, S, D | Caminar según los ejes de pantalla. Combina dos para ir en diagonal. |
 | Ratón | Orientar al personaje y apuntar la linterna. |
 | F | Apagar o encender el haz. |
-| E | Recoger, usar una puerta o mantener para reanimar al compañero. |
+| E | Recoger y usar puertas y mandos. Mantén para reanimar o sujetar la palanca de servicio en cooperativo. |
 | Botón derecho del ratón | Mantener para apuntar y caminar más despacio. |
 | Botón izquierdo | Disparar mientras se apunta. |
 | R | Recargar con munición del inventario. Si estás arrastrando un objeto, lo gira. |
@@ -38,9 +38,7 @@ El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen com
 
 En la mansión, el fundido por estancias empieza activado. **Escape → Visibilidad por estancias** permite desactivarlo en esa ventana durante el desarrollo. Cruza el vano del vestíbulo y vuelve sobre tus pasos para comparar ambas vistas. En la escalera se revelan ambos desembarcos durante el tránsito.
 
-Para revisar el mobiliario de 0.10.4, acércate al reloj, la butaca y la cómoda del vestíbulo. En la biblioteca, compara la altura de las estanterías con el superviviente y mira la butaca de lectura desde atrás. Enciende y apaga la linterna y rodea la butaca del vestíbulo para ver cómo se ordena con el personaje. El [diario](devlog/index.html#v0.10.4) compara las mismas posiciones con 0.10.3.
-
-Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. Las puertas vuelven a su estado inicial y ambos jugadores regresan al vestíbulo. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen, el silencio y el ajuste del indicador de cada ventana.
+Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo, la criatura y el circuito eléctrico. Las puertas vuelven a su estado inicial y ambos jugadores regresan al vestíbulo. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa.
 
 En cooperativo, acércate a un compañero incapacitado y mantén **E** durante 3 s. El plazo inicial es 40 s. Soltar la tecla, moverte o recibir un golpe cancela la acción. La reanimación devuelve un 25 % de vida. En caso de derrota, puedes volver al menú o reiniciar desde la ventana del anfitrión. Los ajustes del rescate están en **Hall → Session → Survival** en Godot.
 
@@ -55,6 +53,15 @@ La criatura puede rodear muebles y pasar por las puertas abiertas de la planta b
 Los tiempos, el alcance, el desplazamiento del ataque y la reacción al disparo se pueden ajustar en [enemy.tscn](game/enemy.tscn). Los ajustes de pistola están en el nodo Combat de [player.tscn](game/player.tscn). El balance y los efectos siguen siendo provisionales.
 
 Sube y baja la escalera del vestíbulo con **WASD**, siguiendo la diagonal de los peldaños. Puedes parar o dar la vuelta en el tramo. Quién ocupa un escalón o un desembarco influye en el paso de su compañero. La cámara acompaña la marcha con las dos plantas visibles desde los peldaños.
+
+## Restablecer la energía
+
+Recoge y examina la nota de mantenimiento del vestíbulo. Tras encontrar el fusible de la biblioteca, pulsa **E** junto al cuadro de servicio para instalarlo.
+
+- **En pareja.** Una persona mantiene **E** en el cuadro y la otra pulsa **E** en el interruptor del rellano cuando su piloto esté ámbar. Soltar la tecla, moverse o sufrir un golpe abre el contacto. Tras un golpe, suelta **E** para volver a sujetar la palanca. Para jugar esta secuencia con controles simultáneos, usa dos equipos. Alternar el foco entre ventanas suelta la palanca.
+- **Sin invitado.** Tras instalar el fusible, vuelve a pulsar **E** para activar un puente de 30 segundos. Sube al rellano y acciona el interruptor antes de que caduque. Si se agota el tiempo, puedes volver a activar el puente.
+
+El piloto verde y el relé confirman que vuelve la corriente. Regresa al cuarto de servicio para abrir la puerta de seguridad y recoger el botiquín.
 
 ## Inventario y recursos
 
@@ -130,6 +137,8 @@ Tras importar los recursos, ejecuta las pruebas desde la misma terminal. Comprue
 ```powershell
 & $godot --path . --headless --fixed-fps 60 --script res://tests/mansion.gd
 & $godot --path . --headless --script res://tests/mansion.gd -- --local-host --port=27935
+& $godot --path . --headless --fixed-fps 60 --script res://tests/power.gd
+& $godot --path . --headless --script res://tests/power.gd -- --local-host --port=27936
 & $godot --path . --headless --fixed-fps 60 --script res://tests/ground.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/check.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/combat.gd
@@ -157,6 +166,7 @@ Las siguientes pruebas gráficas requieren autorización para ejecución automá
 ```powershell
 & $godot --path . --script res://tests/mansion.gd -- --capture
 & $godot --path . --script res://tests/mansion.gd -- --local-host --port=27935 --capture
+& $godot --path . --fixed-fps 60 --script res://tests/power.gd -- --capture
 & $godot --path . --script res://tests/mansion_furniture.gd -- --actual
 & $godot --path . --fixed-fps 60 --script res://tests/check.gd -- --capture
 & $godot --path . --fixed-fps 144 --script res://tests/camera.gd -- --pixels
@@ -174,6 +184,7 @@ Añade los hitos al final de [entries.json](devlog/entries.json). Una captura op
 - [mansion.tscn](game/mansion/mansion.tscn) inicia el sector modular. [encounter.tscn](game/encounter.tscn) comparte la sesión y la interfaz con el vestíbulo de regresión.
 - [game/player.gd](game/player.gd) gestiona movimiento y orientación. [game/door.gd](game/door.gd) controla la puerta.
 - [game/session.gd](game/session.gd) gestiona las conexiones, los controles de cada jugador y las actualizaciones de estado del anfitrión.
+- [power_puzzle.gd](game/mansion/power_puzzle.gd) reúne el estado del circuito y la validación de sus dos mandos.
 - [game/inventory](game/inventory) contiene los datos de objetos, las reglas de la cuadrícula y la interfaz. Los iconos de `art/items/` se editan por separado del generador de PNG.
 - `art/` contiene los PNG listos para usar. Para redibujarlos de forma opcional, ejecuta `node tools/draw.mjs` desde la raíz con Node 24 y repite la importación. Se sobrescriben los gráficos provisionales. No requiere paquetes npm.
 - [art-source](art-source/README.md) documenta el modelo de Blender, las licencias y el render por lotes del superviviente. Para jugar se usan los sprites ya exportados.

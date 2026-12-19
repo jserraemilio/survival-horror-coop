@@ -276,14 +276,27 @@
   {
     "version": "0.10.4",
     "date": "2026-12-19",
-    "status": "En revisión",
+    "status": "Aprobada",
     "title": "Cuatro muebles a escala humana",
     "text": "El reloj, la butaca, la cómoda y la estantería comparten escala con el superviviente. El fundido aprobado arranca activado.",
     "decision": "Blender conserva la cámara 2:1, genera cuatro giros y exporta las medidas para Godot.",
     "auto": "Huellas, recorrido, escaleras y ENet local verificados.",
     "visual": "Mismos encuadres antes y después, con comprobación del orden y las sombras.",
-    "pending": "Aprobar las cuatro piezas y el método.",
+    "pending": "Afinar más adelante el contraste y la nitidez.",
     "image": "mansion-104-mobiliario.png",
     "alt": "Capturas a escala lógica con el superviviente en la misma marca. Arriba, reloj, sillón, consola y estantería de 0.10.3. Abajo, reloj, butaca, cómoda y estantería de Blender en 0.10.4."
+  },
+  {
+    "version": "0.11.0",
+    "date": "2026-12-19",
+    "status": "Jugable",
+    "title": "Restablecer la energía",
+    "text": "El fusible de la biblioteca alimenta el cuadro de servicio. Una persona sostiene la palanca y la otra acciona el interruptor del rellano para liberar la puerta de seguridad.",
+    "decision": "El anfitrión decide el contacto. Sin invitado se puede usar un puente de 30 segundos.",
+    "auto": "Recorrido a pie, roles invertidos en ENet local, desconexión y reinicio.",
+    "visual": "Revisados los mandos y el cierre con el fundido activo.",
+    "pending": "Evaluar la coordinación y la presión del infectado en dos equipos.",
+    "image": "mansion-110-servicio.webp",
+    "alt": "El superviviente está ante el cuadro de servicio. A su izquierda se ve la puerta de seguridad cerrada, con sus travesaños y su piloto rojo."
   }
 ]

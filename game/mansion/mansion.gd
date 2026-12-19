@@ -12,6 +12,7 @@ var location_label: Label
 var camera_bounds: Rect2
 var room_view: ROOM_VIEW
 var reset_room_view := false
+var bypass_label: Label
 
 
 func _ready() -> void:
@@ -31,8 +32,14 @@ func _build_stage(navigation: Node2D) -> void:
 	var ground := _floor(0, Vector2.ZERO, "GroundFloor")
 	var upper_origin := ground.world(LOWER_EDGE + Vector2.UP * STAIR.RUN - UPPER_EDGE)
 	var upper := _floor(1, upper_origin, "UpperFloor")
-	LAYOUT.ground(ground, doors)
+	var security_gate := LAYOUT.ground(ground, doors)
 	LAYOUT.upper(upper, UPPER_EDGE, STAIR.WIDTH)
+	power = POWER_PUZZLE.new()
+	power.service = _power_panel(ground, LAYOUT.SERVICE_PANEL, true)
+	power.upper_switch = _power_panel(upper, LAYOUT.UPPER_SWITCH, false)
+	power.gate = security_gate
+	power.fuse_spawn = ground.world(LAYOUT.FUSE_TILE)
+	add_child(power)
 	flames.append_array(ground.lamps)
 	flames.append_array(upper.lamps)
 	stair.build(ground, LOWER_EDGE, Vector2.UP)
@@ -50,6 +57,27 @@ func _build_stage(navigation: Node2D) -> void:
 	location_label.offset_bottom = 30
 	location_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	$Overlay.add_child(location_label)
+	bypass_label = $Overlay/Prompt.duplicate()
+	bypass_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	bypass_label.offset_left = -192
+	bypass_label.offset_right = 192
+	bypass_label.offset_top = 30
+	bypass_label.offset_bottom = 51
+	bypass_label.hide()
+	$Overlay.add_child(bypass_label)
+
+
+func _power_panel(level: FLOOR, tile: Vector2, service: bool) -> POWER_PUZZLE.PANEL:
+	var panel := POWER_PUZZLE.PANEL.new()
+	panel.position = Ground.TILES * tile
+	panel.floor_id = level.floor_id
+	panel.lift = level.lift
+	panel.service = service
+	level.objects.add_child(panel)
+	var rooms := PackedInt32Array([level.room_at(tile)])
+	level.room_art[panel] = rooms
+	level.room_art[panel.pilot] = rooms
+	return panel
 
 
 func _floor(id: int, origin: Vector2, title: String) -> FLOOR:
@@ -78,9 +106,10 @@ func item_spawns() -> Array:
 		["key", 1, lower.world(Vector2(4.35, 3.05))],
 		["medkit", 1, lower.world(Vector2(2.14, 5.90))],
 		["ammo", 18, lower.world(Vector2(5.5, 6.92))],
-		["note", 1, lower.world(Vector2(3.0, 2.25))],
+		["service_note", 1, lower.world(Vector2(3.0, 2.25))],
 		["ammo", 24, lower.world(Vector2(14.53, -3.22))],
-		["medkit", 1, lower.world(Vector2(13.9, 8.65))],
+		["medkit", 1, lower.world(Vector2(12.74, 7.72))],
+		[POWER_PUZZLE.FUSE, 1, power.fuse_spawn],
 	]
 
 
@@ -137,6 +166,9 @@ func refresh_view() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	bypass_label.visible = power.bypass_left > 0.0 and not blocks_world_input()
+	if bypass_label.visible:
+		bypass_label.text = "Puente de servicio · %d s" % ceili(power.bypass_left)
 	if not room_view.enabled and not reset_room_view:
 		return
 	var surface := stair.surface(local_player.position, local_player.floor_id)

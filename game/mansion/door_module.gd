@@ -61,7 +61,7 @@ func _draw() -> void:
 	if cut:
 		if not is_open:
 			ART.box(self, Rect2(-axis * width / 2.0 - normal() * 0.07, axis * width + normal() * 0.14),
-				0, 0.19, ART.WOOD)
+				0, 0.19, Color("56615c") if needs_power else ART.WOOD)
 		return
 	ART.box(self, Rect2(-axis * (width / 2.0 + 0.13) - normal() * 0.18,
 		axis * (width + 0.26) + normal() * 0.36), HEIGHT, HEIGHT + 0.14, ART.WOOD)
@@ -72,4 +72,15 @@ func _draw() -> void:
 	if is_open:
 		from = axis * width / 2.0
 		span = normal()
-	ART.face(self, from, span, width, HEIGHT, 0, ART.LEAF)
+	ART.face(self, from, span, width, HEIGHT, 0, ART.LEAF, Rect2(0, 0, 1, 1),
+			Color("8d9a95") if needs_power else Color.WHITE)
+	if needs_power:
+		for height in [0.42, 1.46]:
+			var start := ART.project(from + normal() * 0.02, height)
+			var end := ART.project(from + span * width + normal() * 0.02, height)
+			draw_line(start, end, Color("434b46"), 3)
+			draw_line(start, end, Color("818982"), 1)
+		var light := ART.project(axis * width * 0.34 + normal() * 0.22, 1.72)
+		draw_rect(Rect2(light - Vector2(3, 3), Vector2(7, 7)), Color("2c2d27"))
+		draw_rect(Rect2(light - Vector2.ONE, Vector2(3, 3)),
+				Color("b76249") if locked else Color("aedc9a"))
