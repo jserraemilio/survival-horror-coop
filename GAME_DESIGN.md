@@ -24,7 +24,7 @@ La escalera del vestíbulo lleva a un rellano alto. Se recorre con WASD, con esp
 
 El infectado actual recorre la planta baja por los pasos abiertos. Los disparos, la percepción, las recogidas y los rescates distinguen la planta baja, el tramo y el rellano. La marcha y la colisión del personaje mantienen la escala de `Ground`.
 
-Las estancias y el rellano se dibujan completos. La ocultación por estancia queda pendiente de una iteración específica. Las puertas mantienen el bloqueo físico y las sombras de linterna.
+La visibilidad por estancias se puede probar desde Opciones y empieza desactivada. Cada jugador ve el interior de su estancia. Al adentrarse unos centímetros tras un umbral, la vista funde simultáneamente la estancia anterior y la nueva durante 300 ms. Entre peldaños quedan visibles el vestíbulo y el rellano. Las puertas mantienen el bloqueo físico y las sombras de linterna.
 
 ## Incapacitación y derrota
 

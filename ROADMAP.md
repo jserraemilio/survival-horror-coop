@@ -106,7 +106,13 @@ La respuesta del apuntado y el sonido provisional siguen pendientes de valoraci�
 - [x] Suelos y mobiliario estables al caminar por las estancias. Se conserva la oclusión de fachadas y puertas de la primera versión modular.
 - [x] Laterales abiertos, peldaños y barandillas ordenados por su huella y rellano separado en pantalla de la biblioteca.
 - [x] Revisión visual de subida, bajada, parada, giro y paso por ambos laterales.
-- [ ] Revisar el recorrido en dos equipos. La ocultación de estancias queda para una iteración separada.
+- [ ] Revisar el recorrido en dos equipos.
+
+## Experimental · 0.10.3
+
+- [x] Fundido local por estancias desde Opciones, desactivado al iniciar. Margen en los umbrales y ambos desembarcos visibles desde los peldaños.
+- [x] Regresión de cámara, profundidad, colisiones y ENet local. Comparación de la imagen al volver al dibujo completo.
+- [ ] Valorar si el fundido ayuda a mantener el misterio en una partida cooperativa en dos equipos.
 
 ## Siguiente prueba propuesta
 

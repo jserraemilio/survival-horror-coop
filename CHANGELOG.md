@@ -2,6 +2,15 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.10.3 · Fundido por estancias · 2026-12-19 · Experimental
+
+Cada jugador puede activarlo en Opciones. Los interiores se funden al cruzar el umbral.
+
+- **Decisión** — El margen estabiliza el cruce y se muestran ambos desembarcos durante la subida o la bajada.
+- **Pruebas automáticas** — Regresiones headless, cámara y dos clientes ENet locales.
+- **Revisión visual** — Revisados el fundido, la profundidad de la escalera y la restauración de la imagen a cámara fija.
+- **Pendiente** — Valorar la exploración en dos equipos.
+
 ## 0.10.2 · Escalera estable y vuelta al dibujo completo · 2026-12-19 · Corregida
 
 Se retira la ocultación dinámica de estancias y se conserva la marcha con WASD. Los laterales abiertos recuperan la silueta junto al tramo.

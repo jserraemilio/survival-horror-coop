@@ -3,12 +3,26 @@ extends "res://game/hall.gd"
 const FLOOR := preload("res://game/mansion/floor.gd")
 const LAYOUT := preload("res://game/mansion/layout.gd")
 const STAIR := preload("res://game/mansion/stair_link.gd")
+const ROOM_VIEW := preload("res://game/mansion/room_view.gd")
 const LOWER_EDGE := Vector2(6.6, 3.98)
 const UPPER_EDGE := Vector2(4.4, 4.5)
 var floors: Dictionary[int, FLOOR] = {}
 var stair := STAIR.new()
 var location_label: Label
 var camera_bounds: Rect2
+var room_view: ROOM_VIEW
+var reset_room_view := false
+
+
+func _ready() -> void:
+	super._ready()
+	room_view = ROOM_VIEW.new(floors, stair)
+	$Options.add_toggle("Visibilidad por estancias (experimental)", set_room_visibility)
+
+
+func set_room_visibility(enabled: bool) -> void:
+	room_view.enabled = enabled
+	reset_room_view = true
 
 
 func _build_stage(navigation: Node2D) -> void:
@@ -116,23 +130,54 @@ func refresh_view() -> void:
 	camera.limit_right = ceili(bounds.end.x + padding.x)
 	camera.limit_bottom = ceili(bounds.end.y + padding.y)
 	_update_view()
+	if room_view != null and room_view.enabled:
+		reset_room_view = true
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if not room_view.enabled and not reset_room_view:
+		return
+	var surface := stair.surface(local_player.position, local_player.floor_id)
+	room_view.update(local_player.position, surface, delta, reset_room_view)
+	if room_view.enabled and room_view.active != ROOM_VIEW.NO_ROOM:
+		_show_location(room_view.active.x, room_view.active.y)
+	room_view.present_actor(enemy, enemy.floor_id, delta, reset_room_view)
+	for actor in [session.other, session.absent_guest]:
+		if is_instance_valid(actor):
+			var deck := stair.surface(actor.position, actor.floor_id)
+			room_view.present_actor(actor, deck, delta, reset_room_view)
+	for id in scene_items.markers:
+		var row: Dictionary = scene_items.rows[id]
+		scene_items.markers[id].self_modulate.a = room_view.opacity_at(row.at, row.floor)
+	reset_room_view = false
+
+
+func feedback_opacity(at: Vector2, floor_id: int) -> float:
+	return room_view.opacity_at(at, floor_id) if room_view != null else 1.0
 
 
 func _update_view() -> void:
 	var at: Vector2 = local_player.position
 	var surface := stair.surface(at, local_player.floor_id)
-	floors[0].cut_walls(at if surface == 0 else stair.foot)
-	floors[1].cut_walls(at if surface == 1 else stair.head)
+	var margin := ROOM_VIEW.THRESHOLD if room_view != null and room_view.enabled else 0.0
+	floors[0].cut_walls(at if surface == 0 else stair.foot, margin)
+	floors[1].cut_walls(at if surface == 1 else stair.head, margin)
+	if room_view != null and room_view.enabled:
+		return
 
 	if surface == Ground.STAIR_FLOOR:
+		_show_location(surface, 0)
+	else:
+		var level := floors[surface]
+		_show_location(surface, level.room_at(level.tile_at(at)))
+
+
+func _show_location(deck: int, index: int) -> void:
+	if deck == Ground.STAIR_FLOOR:
 		location_label.text = "Escalera"
-		return
-	var current := floors[surface]
-	var tile := current.tile_at(at)
-	for i in current.rooms.size():
-		if current.rooms[i].has_point(tile):
-			location_label.text = "%s  ·  Planta %d" % [current.room_names[i], surface]
-			break
+	elif index >= 0:
+		location_label.text = "%s  ·  Planta %d" % [floors[deck].room_names[index], deck]
 
 
 func _draw() -> void:

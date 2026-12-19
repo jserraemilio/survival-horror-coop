@@ -95,6 +95,10 @@ El rellano nace en la cota del último peldaño y queda sobre el fondo del vest�
 
 Las estancias conservan el dibujo completo y los recortes de fachada de la primera versión modular. La ocultación a través de vanos se retiró tras la prueba de 0.10.1.
 
+## Fundido por estancias · experimento 0.10.3
+
+Cada suelo, mueble y luz se funde con su estancia. Los muros compartidos y los marcos conservan su tramo completo cuando dan a un interior visible. Los peldaños y las barandillas conservan su orden en planta. Durante el tránsito se ven ambos desembarcos. El dibujo de las piezas mantiene sus nodos y sus oclusores en el sitio original.
+
 ## Cómo evaluar la siguiente pasada
 
 En cooperativo, el triángulo sobre el personaje local y el indicador de conexión comparten color. J1 usa ámbar y J2 azul claro. La ropa y el haz de J2 tienen un matiz frío provisional para distinguirlo a distancia.

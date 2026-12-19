@@ -51,6 +51,14 @@ func _ready() -> void:
 	_change_volume(slider.value)
 	panel.hide()
 
+func add_toggle(title: String, on_toggled: Callable) -> void:
+	var toggle := CheckButton.new()
+	toggle.text = title
+	toggle.toggled.connect(on_toggled)
+	var box := restart.get_parent()
+	box.add_child(toggle)
+	box.move_child(toggle, restart.get_index())
+
 func set_restart_available(available: bool) -> void:
 	restart.disabled = not available
 	restart.text = "Reiniciar encuentro" if available else "Reinicio a cargo del anfitrión"

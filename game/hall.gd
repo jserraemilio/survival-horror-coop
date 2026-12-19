@@ -282,8 +282,13 @@ func feedback(at: Vector2, kind: String, direction := Vector2.RIGHT, floor_id :=
 		point += enemy.BODY_HEIGHT
 	elif kind == "damage":
 		point += Vector2(0, -30)
-	combat_feedback.play(point + visual_offset(source if source.is_finite() else at, floor_id), kind, direction)
+	var feet := source if source.is_finite() else at
+	combat_feedback.play(point + visual_offset(feet, floor_id), kind, direction, feedback_opacity(feet, floor_id))
 	feedback_played.emit(kind)
+
+
+func feedback_opacity(_at: Vector2, _floor_id: int) -> float:
+	return 1.0
 
 
 func _furniture(id: String, at: Vector2, points: Array, mirror := false) -> void:

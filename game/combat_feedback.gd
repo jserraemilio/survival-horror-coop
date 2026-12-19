@@ -3,12 +3,15 @@ extends Node2D
 const RATE := 22050
 var sounds: Dictionary = {}
 
-func play(at: Vector2, kind: String, direction := Vector2.RIGHT) -> void:
-	match kind:
-		"shot":
-			_flash(at, direction.angle(), [Vector2(-3,0), Vector2(9,-4), Vector2(17,0), Vector2(6,4)], Color("fff1bd"), 0.075)
-		"hit", "damage":
-			_flash(at, 0.0, [Vector2(-7,-2), Vector2(0,-7), Vector2(6,-1), Vector2(2,5)], Color("da7856"), 0.14)
+func play(at: Vector2, kind: String, direction := Vector2.RIGHT, opacity := 1.0) -> void:
+	if opacity > 0.0:
+		match kind:
+			"shot":
+				_flash(at, direction.angle(), [Vector2(-3,0), Vector2(9,-4), Vector2(17,0), Vector2(6,4)],
+					Color("fff1bd", opacity), 0.075)
+			"hit", "damage":
+				_flash(at, 0.0, [Vector2(-7,-2), Vector2(0,-7), Vector2(6,-1), Vector2(2,5)],
+					Color("da7856", opacity), 0.14)
 	if DisplayServer.get_name() == "headless":
 		return
 	if not sounds.has(kind):

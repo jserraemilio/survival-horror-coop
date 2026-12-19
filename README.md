@@ -36,6 +36,8 @@ La importación se necesita en la primera ejecución de una copia nueva o tras r
 
 El menú inicial permite jugar, ajustar el volumen y silenciarlo. El volumen comienza al 50 % cada vez que se inicia el juego. En cooperativo, cada ventana tiene sus propios controles de sonido y Escape no pausa la partida compartida.
 
+En la mansión, **Escape → Visibilidad por estancias (experimental)** alterna el fundido local. Empieza desactivado. Cruza el vano del vestíbulo, vuelve sobre tus pasos y compara ambas vistas. En la escalera se revelan ambos desembarcos durante el tránsito. En cooperativo puedes activar la casilla en una sola ventana.
+
 Para repetir la prueba, pulsa **Escape → Reiniciar encuentro**. Se restauran los personajes, sus inventarios, los objetos del suelo y la criatura. Las puertas vuelven a su estado inicial y ambos jugadores regresan al vestíbulo. En cooperativo, el anfitrión reinicia el encuentro para ambos con la conexión activa. Se conservan el volumen, el silencio y el ajuste del indicador de cada ventana.
 
 En cooperativo, acércate a un compañero incapacitado y mantén **E** durante 3 s. El plazo inicial es 40 s. Soltar la tecla, moverte o recibir un golpe cancela la acción. La reanimación devuelve un 25 % de vida. En caso de derrota, puedes volver al menú o reiniciar desde la ventana del anfitrión. Los ajustes del rescate están en **Hall → Session → Survival** en Godot.
@@ -50,7 +52,7 @@ La criatura puede rodear muebles y pasar por las puertas abiertas de la planta b
 
 Los tiempos, el alcance, el desplazamiento del ataque y la reacción al disparo se pueden ajustar en [enemy.tscn](game/enemy.tscn). Los ajustes de pistola están en el nodo Combat de [player.tscn](game/player.tscn). El balance y los efectos siguen siendo provisionales.
 
-Sube y baja la escalera del vestíbulo con **WASD**, siguiendo la diagonal de los peldaños. Puedes parar o dar la vuelta en el tramo. Quién ocupa un escalón o un desembarco influye en el paso de su compañero. La cámara acompaña la marcha con ambas plantas dibujadas.
+Sube y baja la escalera del vestíbulo con **WASD**, siguiendo la diagonal de los peldaños. Puedes parar o dar la vuelta en el tramo. Quién ocupa un escalón o un desembarco influye en el paso de su compañero. La cámara acompaña la marcha con las dos plantas visibles desde los peldaños.
 
 ## Inventario y recursos
 
@@ -109,7 +111,7 @@ La [comparativa de distancias](GAME_DESIGN.md#distancias-en-planta--091) recoge 
 
 ## Ampliar la mansión
 
-1. En [layout.gd](game/mansion/layout.gd), añade una llamada a `room` con un `Rect2` en la cuadrícula de baldosas, su nombre y su textura. Usa `U` y `V` para los tramos. El plano actual da un ejemplo de cada tipo de acceso.
+1. En [layout.gd](game/mansion/layout.gd), declara primero las estancias de cada planta con `room`, un `Rect2` en la cuadrícula de baldosas, su nombre y su textura. En el modo experimental, el mobiliario y la luz se asignan por su posición en planta y los tramos de muro, marcos y puertas por las estancias que tocan. Usa `U` y `V` para los tramos.
 2. En un límite compartido, dibuja el muro una vez y reserva el ancho del vano entre dos tramos. Coloca `arch` para un paso abierto o añade la pieza devuelta por `door` a la lista de puertas. El orden de esa lista es el mismo en ambos clientes.
 3. Reutiliza `furniture`, `crates`, `rug` y `light` de [floor.gd](game/mansion/floor.gd). Ajusta la huella a los pies del mueble y comprueba su altura para el oclusor. La planta incorpora las salas a la región que usa A*.
 4. Alinea ambos extremos de [stair_link.gd](game/mansion/stair_link.gd) en la misma planta proyectada. [mansion.gd](game/mansion/mansion.gd) coloca el rellano a partir del último peldaño y eleva su dibujo. Ordena los peldaños y los tramos de barandilla en `Hall/Objects` por su huella en planta. Las dos plantas y el tramo tienen capas físicas propias.
@@ -148,7 +150,7 @@ Para verificar la cámara, repite el recorrido a frecuencias de render diferente
 foreach ($fps in 60,120,144) { & $godot --path . --headless --fixed-fps $fps --script res://tests/camera.gd }
 ```
 
-Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La prueba `check` mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La prueba `camera` mide el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. La prueba de la mansión verifica el orden de profundidad al pasar junto al tramo y al alcanzar el rellano. Guarda `.godot/mansion-102-*.webp`. Añade `--capture-motion` para guardar fotogramas de la subida, las paradas, los giros y la bajada.
+Las siguientes pruebas gráficas requieren autorización para ejecución automática en HEADLESS. La prueba `check` mide la luz tras un sillón y guarda capturas en `.godot/start.png` y `.godot/landing.png`. La prueba `camera` mide el movimiento de una marca fija en pantalla con la ventana inicial a escala 2×. Cada prueba termina sola. La prueba de la mansión compara la profundidad de la escalera en ambos modos y comprueba la restauración de la imagen al desactivar el experimento. Guarda las capturas en `.godot/mansion-*.webp`. Añade `--capture-motion` para guardar fotogramas de la subida, las paradas, los giros y la bajada.
 
 ```powershell
 & $godot --path . --script res://tests/mansion.gd -- --capture

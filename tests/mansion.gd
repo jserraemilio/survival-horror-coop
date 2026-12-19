@@ -63,6 +63,7 @@ func run() -> void:
 			await verify_stair_depth()
 		if motion_capture:
 			await record_stairs()
+		await verify_room_view()
 	print("Fallos mansión: ", failures)
 	quit(1 if failures else 0)
 
@@ -262,8 +263,9 @@ func host() -> void:
 		return
 	await ticks(6)
 	check(actor.floor_id == 0 and session.other.visible and hall.floors[1].visible
+		and not hall.room_view.enabled and session.other.modulate.a == 1.0
 		and not session.other.get_node("Camera").enabled and root.get_camera_2d() == actor.get_node("Camera"),
-		"J1 sigue abajo con su cámara y J2 permanece dibujado al llegar arriba")
+		"J1 conserva su cámara y el dibujo completo aunque J2 active el experimento")
 	if not await until(func(): return hall.scene_items.rows.values()[-1].floor == 1, "J2 suelta recursos arriba"):
 		return
 	var dropped: Dictionary = hall.scene_items.rows.values()[-1]
@@ -305,13 +307,16 @@ func guest() -> void:
 	if not await until(func(): return Ground.distance(spawn, actor.position) < 1.0,
 		"J2 ha interpolado la posición inicial antes de medir la marcha"):
 		return
+	hall.set_room_visibility(true)
 	await walk_to(tile(Vector2(6.6, 2.45)))
 	check(actor.floor_id == Ground.STAIR_FLOOR and actor.render_offset.y < -28.0
 		and session.other.visible, "J2 ve a J1 desde los peldaños y replica su propia altura")
 	await walk_to(landing(1.0))
-	await ticks(10)
-	check(actor.floor_id == 1 and session.other.visible and hall.enemy.visible
-		and root.get_camera_2d() == actor.get_node("Camera"), "J2 ve el rellano con cámara independiente")
+	await ticks(28)
+	check(actor.floor_id == 1 and is_zero_approx(session.other.modulate.a)
+		and is_zero_approx(session.other.torch.energy) and session.other.torch.visible
+		and is_zero_approx(hall.enemy.modulate.a) and root.get_camera_2d() == actor.get_node("Camera"),
+		"J2 ve el rellano y oculta los actores de abajo sin cambiar el estado replicado de la linterna")
 	if capture:
 		await screenshot("102-coop-rellano")
 	session.inventory_operation("drop", actor.combat.inventory.equipped, Vector2i.ZERO, false, 0)
@@ -376,23 +381,129 @@ func verify_stair_depth() -> void:
 	hall.reset_encounter()
 	actor.torch.hide()
 	hall.set_process(false)
-	for view in [
-		[0, Vector2(8.10, 3.92), hall.stair.model, "102-lateral"],
-		[Ground.STAIR_FLOOR, Vector2(6.6, 0.76), hall.floors[1], "102-union"],
-	]:
-		actor.arrive(view[0], tile(view[1]))
-		actor.face(Vector2.RIGHT)
-		hall.refresh_view()
-		await ticks(4)
-		await screenshot(view[3])
-		var covered: int = await visible_actor_pixels()
-		view[2].hide()
-		var uncovered: int = await visible_actor_pixels()
-		view[2].show()
-		check(uncovered > 55 and covered > uncovered * 0.90,
-			"El torso conserva su orden junto a la escalera o al desembarco (%d/%d píxeles)" % [covered, uncovered])
+	for experimental in [false, true]:
+		hall.set_room_visibility(experimental)
+		for view in [
+			[0, Vector2(8.10, 3.92), hall.stair.model, "102-lateral"],
+			[Ground.STAIR_FLOOR, Vector2(6.6, 0.76), hall.floors[1], "102-union"],
+		]:
+			actor.arrive(view[0], tile(view[1]))
+			actor.face(Vector2.RIGHT)
+			hall.refresh_view()
+			hall._process(0.0)
+			await ticks(4)
+			if not experimental:
+				await screenshot(view[3])
+			var covered: int = await visible_actor_pixels()
+			view[2].hide()
+			var uncovered: int = await visible_actor_pixels()
+			view[2].show()
+			check(uncovered > 55 and covered > uncovered * 0.90,
+				"El torso conserva su orden junto a la escalera o al desembarco (%s, %d/%d píxeles)" %
+				["experimental" if experimental else "base", covered, uncovered])
+	hall.set_room_visibility(false)
 	actor.torch.show()
 	hall.set_process(true)
+
+
+func verify_room_view() -> void:
+	session.set_physics_process(false)
+	hall.enemy.set_physics_process(false)
+	hall.set_process(false)
+	var entrance: StaticBody2D = hall.doors[0]
+	entrance.set_open(false)
+	hall.enemy.position = hall.enemy_spawn()
+	actor.arrive(0, tile(Vector2(8.42, 3.55)))
+	actor.face(Vector2.RIGHT)
+	hall.set_room_visibility(false)
+	hall._process(0.0)
+	var baseline: Image
+	if capture:
+		await ticks(4)
+		await RenderingServer.frame_post_draw
+		baseline = root.get_texture().get_image()
+		await screenshot("room-view-base")
+
+	var options: Node = hall.get_node("Options")
+	var toggle: CheckButton
+	for node in options.find_children("*", "CheckButton", true, false):
+		if node.text.begins_with("Visibilidad por estancias"):
+			toggle = node
+	check(toggle != null and not toggle.button_pressed, "Opciones inicia con el experimento desactivado")
+	if toggle == null:
+		return
+	toggle.button_pressed = true
+	hall._process(0.0)
+	var view = hall.room_view
+	var library_loot := 5
+	check(view.enabled and hall.enemy.modulate.a == 0.0
+		and hall.scene_items.markers[library_loot].self_modulate.a == 0.0
+		and entrance.self_modulate.a == 1.0 and entrance.get_node("Occluder").visible
+		and not entrance.get_node("Collision").disabled, "Interior oculto y puerta cerrada con colisión y sombra")
+	if capture:
+		await screenshot("room-view-vestibulo")
+	toggle.button_pressed = false
+	hall._process(0.0)
+	check(hall.enemy.modulate.a == 1.0 and hall.scene_items.markers[library_loot].self_modulate.a == 1.0,
+		"Desactivar restaura actores y objetos dibujados")
+	if capture:
+		await ticks(3)
+		await RenderingServer.frame_post_draw
+		var restored := root.get_texture().get_image()
+		var identical := restored.get_data() == baseline.get_data()
+		check(identical, "Desactivar restaura los mismos píxeles a cámara fija")
+		if not identical:
+			baseline.save_png("res://.godot/room-view-before.png")
+			restored.save_png("res://.godot/room-view-restored.png")
+
+	entrance.locked = false
+	entrance.set_open(true)
+	toggle.button_pressed = true
+	hall._process(0.0)
+	var cut: bool = entrance.cut
+	for x in [9.07, 8.93, 9.02, 8.97]:
+		actor.arrive(0, tile(Vector2(x, 3.55)))
+		hall._process(0.12)
+		check(view.active == Vector2i(0, 0) and hall.location_label.text.begins_with("Vestíbulo")
+			and entrance.cut == cut and entrance.self_modulate.a == 1.0,
+			"El umbral conserva la estancia y el marco al oscilar en u=%.2f" % x)
+	actor.arrive(0, tile(Vector2(9.23, 3.55)))
+	hall._process(0.09)
+	var incoming: float = view.opacity_at(tile(Vector2(10.2, 3.55)), 0)
+	check(view.active == Vector2i(0, 1) and incoming > 0.0 and incoming < 0.5
+		and is_equal_approx(entrance.self_modulate.a, 1.0), "Cruzar funde las estancias y mantiene opaco el marco")
+	if capture:
+		await ticks(3)
+		await screenshot("room-view-fundido")
+	hall._process(0.30)
+	check(view.opacity_at(tile(Vector2(10.2, 3.55)), 0) == 1.0
+		and view.opacity_at(tile(Vector2(8, 3.55)), 0) == 0.0 and entrance.self_modulate.a == 1.0,
+		"Termina el fundido con el otro interior oculto y el umbral compartido visible")
+	if capture:
+		await screenshot("room-view-pasillo")
+	for room in [Vector2(11.98, 1.50), Vector2(13.9, 6.05)]:
+		actor.arrive(0, tile(room))
+		hall._process(0.31)
+		check(view.opacity_at(actor.position, 0) == 1.0, "El interior se dibuja al entrar en %s" % room)
+
+	actor.arrive(0, tile(Vector2(6.60, 4.65)))
+	hall._process(0.31)
+	actor.arrive(Ground.STAIR_FLOOR, tile(Vector2(6.60, 2.12)))
+	hall._process(0.31)
+	check(view.active == view.STAIRS and hall.stair.model.modulate.a == 1.0
+		and view.opacity_at(hall.stair.foot, 0) == 1.0 and view.opacity_at(landing(0.5), 1) == 1.0,
+		"El tramo y ambos desembarcos se dibujan completos durante el cruce")
+	if capture:
+		await ticks(3)
+		await screenshot("room-view-escalera")
+	actor.arrive(1, landing(0.7))
+	hall._process(0.31)
+	check(view.active == Vector2i(1, 0) and hall.stair.model.modulate.a == 1.0
+		and view.opacity_at(hall.stair.foot, 0) == 0.0,
+		"Desde el rellano se mantiene la escalera y se oculta el vestíbulo")
+	if capture:
+		await ticks(3)
+		await screenshot("room-view-rellano")
 
 
 func screenshot(name: String) -> void:

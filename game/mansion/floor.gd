@@ -14,6 +14,8 @@ var regions: Array[PackedVector2Array] = []
 var cuts: Array[Dictionary] = []
 var lamps: Array[PointLight2D] = []
 var objects: Node2D
+var room_art: Dictionary[CanvasItem, PackedInt32Array] = {}
+var lamp_rooms: Dictionary[PointLight2D, int] = {}
 
 
 func _ready() -> void:
@@ -32,6 +34,24 @@ func tile_at(at: Vector2) -> Vector2:
 	return Ground.TILES.affine_inverse() * (at - position)
 
 
+func room_at(tile: Vector2, inset := 0.0) -> int:
+	for i in rooms.size():
+		if rooms[i].grow(-inset).has_point(tile):
+			return i
+	return -1
+
+
+func _assign_boundary(item: CanvasItem, at: Vector2, span := Vector2.ZERO) -> void:
+	# Cada tramo entero pertenece a las estancias que toca, por ambos lados del vano.
+	var axis := span.normalized()
+	var bounds := Rect2(at + axis * 0.04, span - axis * 0.08).grow(0.02)
+	var adjacent := PackedInt32Array()
+	for i in rooms.size():
+		if rooms[i].intersects(bounds):
+			adjacent.append(i)
+	room_art[item] = adjacent
+
+
 func room(title: String, rect: Rect2, material: Texture2D, tint := Color.WHITE) -> void:
 	rooms.append(rect)
 	room_names.append(title)
@@ -40,14 +60,16 @@ func room(title: String, rect: Rect2, material: Texture2D, tint := Color.WHITE) 
 		region[i] += position
 	regions.append(region)
 	var period := 4.0 if material == ART.STONE else 8.0
-	_ground_surface(rect, material, Rect2(rect.position / period, rect.size / period), tint, -5)
+	var surface := _ground_surface(rect, material, Rect2(rect.position / period, rect.size / period), tint, -5)
+	room_art[surface] = PackedInt32Array([rooms.size() - 1])
 
 
 func rug(rect: Rect2, tint := Color.WHITE) -> void:
-	_ground_surface(rect, ART.RUG, Rect2(0, 0, 1, 1), tint, -4)
+	var surface := _ground_surface(rect, ART.RUG, Rect2(0, 0, 1, 1), tint, -4)
+	room_art[surface] = PackedInt32Array([room_at(rect.get_center())])
 
 
-func _ground_surface(rect: Rect2, material: Texture2D, uv: Rect2, tint: Color, depth: int) -> void:
+func _ground_surface(rect: Rect2, material: Texture2D, uv: Rect2, tint: Color, depth: int) -> Node2D:
 	var surface := Node2D.new()
 	# Ambas tarimas quedan detrás del mobiliario y de los actores que comparten Y-sort.
 	surface.z_index = depth + 2 * floor_id
@@ -58,6 +80,7 @@ func _ground_surface(rect: Rect2, material: Texture2D, uv: Rect2, tint: Color, d
 			ART.box(surface, rect, -0.18, 0.0, ART.WOOD)
 		ART.quad(surface, ART.corners(rect), material, uv, tint)
 	)
+	return surface
 
 
 func wall(at: Vector2, axis: Vector2, length: float, fixtures := [], height := WALL_HEIGHT,
@@ -65,6 +88,7 @@ func wall(at: Vector2, axis: Vector2, length: float, fixtures := [], height := W
 	var normal := Vector2(axis.y, axis.x)
 	var rect := Rect2(at - normal * THICK / 2.0, axis * length + normal * THICK)
 	var body := solid("Wall", rect, height)
+	_assign_boundary(body, at, axis * length)
 	if backdrop:
 		body.z_index = backdrop_depth
 	cuts.append({"node": body, "at": at, "axis": axis, "length": length, "cut": parapet, "fixed": parapet})
@@ -98,6 +122,7 @@ func corner(at: Vector2, height := WALL_HEIGHT) -> void:
 	model.position = ART.project(at) + lift
 	model.z_index = -1
 	objects.add_child(model)
+	_assign_boundary(model, at)
 	cuts.append({"node": model, "at": at, "axis": Vector2.RIGHT, "length": 0.25,
 		"cut": false, "fixed": false})
 	var cut: Dictionary = cuts[-1]
@@ -115,6 +140,7 @@ func arch(at: Vector2, axis: Vector2, width: float) -> void:
 	model.width = width
 	model.collision_layer = 0
 	objects.add_child(model)
+	_assign_boundary(model, at, axis * width)
 	model.is_open = true
 	model.has_leaf = false
 	cuts.append({"node": model, "at": at, "axis": axis, "length": width, "cut": false, "fixed": false})
@@ -130,12 +156,13 @@ func door(at: Vector2, axis: Vector2, width: float, locked: bool) -> StaticBody2
 	model.starts_locked = locked
 	model.configure(axis, width, SurvivorPlayer.AIM_ORIGIN)
 	objects.add_child(model, true)
+	_assign_boundary(model, at, axis * width)
 	model.reset_door()
 	cuts.append({"node": model, "at": at, "axis": axis, "length": width, "cut": false, "fixed": false})
 	return model
 
 
-func cut_walls(at: Vector2) -> void:
+func cut_walls(at: Vector2, margin := 0.0) -> void:
 	var player_tile := tile_at(at)
 	for wall_piece in cuts:
 		if wall_piece.fixed:
@@ -144,7 +171,8 @@ func cut_walls(at: Vector2) -> void:
 		var relative: Vector2 = player_tile - wall_piece.at
 		var depth := -relative.dot(Vector2(axis.y, axis.x))
 		var across := relative.dot(axis) + depth
-		var cut: bool = depth > 0.04 and depth < 4.5 and across > -0.5 and across < wall_piece.length + 0.5
+		var near_edge := 0.04 + (-margin if wall_piece.cut else margin)
+		var cut: bool = depth > near_edge and depth < 4.5 and across > -0.5 and across < wall_piece.length + 0.5
 		if cut != wall_piece.cut:
 			wall_piece.cut = cut
 			if wall_piece.node.has_method("show_cutaway"):
@@ -184,11 +212,13 @@ func furniture(title: String, rect: Rect2, height: float, texture: Texture2D,
 	sprite.position = lift
 	sprite.flip_h = mirror
 	body.add_child(sprite)
+	room_art[sprite] = PackedInt32Array([room_at(rect.get_center())])
 
 
 func crates(rect: Rect2, stacked: bool) -> void:
 	var height := 1.32 if stacked else 0.67
 	var body := solid("Crates", rect, height)
+	room_art[body] = PackedInt32Array([room_at(rect.get_center())])
 	body.draw.connect(func():
 		body.draw_set_transform(lift - body.position)
 		_crate(body, rect, 0, 0.67)
@@ -214,8 +244,10 @@ func light(at: Vector2, height: float, radius: float, energy: float, tint := Col
 	lamp.position = ART.project(at, height) + lift
 	lamp.range_item_cull_mask = 3
 	lamp.energy = energy
+	lamp.set_meta("room_energy", energy)
 	lamp.color = tint
 	add_child(lamp)
+	lamp_rooms[lamp] = room_at(at)
 	if tint.r > tint.b:
 		lamp.set_meta("base", energy)
 		lamps.append(lamp)
