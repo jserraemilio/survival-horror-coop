@@ -48,7 +48,10 @@ func run() -> void:
 				if i > 1:
 					var shift := last_pixel - pixel
 					largest = largest.max(shift)
-					if shift.x < 0 or shift.y < 0 or shift == Vector2i.ZERO:
+					# A 144 Hz un paso en profundidad puede ocupar menos de un píxel.
+					var expected := root.get_final_transform().basis_xform(step)
+					var error := (Vector2(shift) - expected).abs()
+					if shift.x < 0 or shift.y < 0 or maxf(error.x, error.y) > 1.01:
 						failed = true
 				last_pixel = pixel
 			if i > 1:

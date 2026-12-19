@@ -6,17 +6,18 @@ var locked := true
 
 
 func in_reach(actor: Node2D) -> bool:
-	return global_position.distance_to(actor.global_position) <= REACH
+	return Ground.within(global_position, actor.global_position, REACH)
 
 
 func occupied() -> bool:
+	var half_size := Ground.unproject($Collision.shape.size) * 0.5
 	var actors := get_tree().get_nodes_in_group("players")
 	for creature in get_tree().get_nodes_in_group("creatures"):
 		if creature.health > 0:
 			actors.append(creature)
 	for actor in actors:
-		var feet := to_local(actor.global_position)
-		if absf(feet.x) < 43 and absf(feet.y) <= 14:
+		var feet := Ground.unproject(to_local(actor.global_position))
+		if feet.distance_to(feet.clamp(-half_size, half_size)) <= Ground.FEET_RADIUS + 1.0:
 			return true
 	return false
 

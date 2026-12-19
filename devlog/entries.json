@@ -211,5 +211,16 @@
     "pending": "Valorar la atmósfera y el sesgo de las distancias en pantalla.",
     "image": "ambiente-09.png",
     "alt": "El anexo abierto a la izquierda y la mesa a la luz de una vela junto a la ventana azulada."
+  },
+  {
+    "version": "0.9.1",
+    "date": "2026-12-19",
+    "status": "Implementado",
+    "title": "La misma distancia en ocho direcciones",
+    "text": "El golpe directo a 0,90 m antes acertaba en vertical y fallaba en horizontal. Ahora falla en los ocho rumbos. La marcha mantiene 2,65 m/s.",
+    "decision": "Conservamos la escala horizontal de 43 unidades por metro y proyectamos las huellas en 2:1.",
+    "auto": "Verificados alcances, colisiones, navegación, rescate y ENet local.",
+    "visual": "Sin ventanas en HEADLESS.",
+    "pending": "Valorar el ritmo y el arco de ataque en partida."
   }
 ]

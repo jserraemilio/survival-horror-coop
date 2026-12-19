@@ -1,8 +1,8 @@
 extends Node2D
 ## Laboratorio aislado. Coordenadas de planta en baldosas, alturas en metros.
-const U := Vector2(32, 16)
-const V := Vector2(-32, 16)
-const UP := Vector2.UP * (43.0 * cos(PI / 6))
+const U := Ground.TILE_U
+const V := Ground.TILE_V
+const UP := Ground.UP_PER_METER
 const SIDE := 9
 const WALL := 2.8
 const THICK := 0.1875
@@ -20,7 +20,7 @@ const INK := Color("352e29")
 @onready var creature: CharacterBody2D = $Objects/Creature
 
 static func project(uv: Vector2, height := 0.0) -> Vector2:
-	return U * uv.x + V * uv.y + UP * height
+	return Ground.TILES * uv + UP * height
 
 static func footprint(rect: Rect2, height := 0.0) -> PackedVector2Array:
 	var a := project(rect.position, height)

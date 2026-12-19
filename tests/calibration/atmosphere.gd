@@ -16,7 +16,7 @@ const RIGHT := 6.5 + DOOR / 2.0
 const FIRE := Vector2(6.78, 4.12)
 const GOLD := Color("ffb260")
 
-var screen_to_floor := Transform2D(U, V, Vector2.ZERO).affine_inverse()
+var screen_to_floor := Ground.TILES.affine_inverse()
 var view := View.NIGHT
 var behind := false
 var full_wall := false

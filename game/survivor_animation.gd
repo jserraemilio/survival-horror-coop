@@ -51,7 +51,7 @@ func start_action(kind: Action, facing: Vector2, armed: bool) -> void:
 
 func update_pose(travel: Vector2, facing: Vector2, armed: bool, aiming: bool,
 		progress: float, alive: bool) -> void:
-	var distance := travel.length()
+	var distance := Ground.unproject(travel).length()
 	moving = distance > 0.05
 	reload_progress = progress
 	if not alive and action != Action.DEATH:

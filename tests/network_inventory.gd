@@ -66,7 +66,7 @@ func spawn_guest(attempt: int) -> int:
 
 func host() -> void:
 	hall.enemy.speed = 0.0
-	actor.position = Vector2(46, 54)
+	actor.position = Vector2(46, 48)
 	actor.face(Vector2.UP)
 	var pid := spawn_guest(1)
 	if not await wait_for(func(): return session.joined, "Invitado conectado"):

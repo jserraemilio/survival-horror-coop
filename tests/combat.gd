@@ -76,18 +76,18 @@ func run() -> void:
 	check(not c.fire() and c.reload_left <= 0, "Munición agotada")
 	check(session._combat_action(player, true, false) == "dry", "Clic de cargador vacío")
 	enemy.reset_encounter(Vector2(0, -284))
-	player.position = Vector2(0, -264)
+	player.position = Vector2(0, -274)
 	c.health = 100
 	await physics_frame
 	enemy.step(1.0 / 60.0, [player])
 	check(enemy.state == enemy.State.WINDUP and c.health == 100, "El enemigo avisa antes de golpear")
-	player.position = Vector2(54, -264)
+	player.position = Vector2(54, -274)
 	for i in 55:
 		enemy.step(1.0 / 60.0, [player])
 		await physics_frame
 	check(enemy.state == enemy.State.RECOVERY and c.health == 100, "El movimiento esquiva el golpe y deja al enemigo recuperándose")
 	enemy.reset_encounter(Vector2(0, -284))
-	player.position = Vector2(0, -264)
+	player.position = Vector2(0, -274)
 	await physics_frame
 	for i in 55:
 		enemy.step(1.0 / 60.0, [player])
@@ -101,7 +101,7 @@ func run() -> void:
 	player.position = Vector2(0, -105)
 	c.health = 100
 	await physics_frame
-	for i in 65:
+	for i in 120:
 		enemy.step(1.0 / 60.0, [player])
 		await physics_frame
 	check(enemy.position.y > -150, "Persecución a través de la puerta")

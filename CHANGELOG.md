@@ -2,6 +2,15 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.9.1 · La misma distancia en ocho direcciones · 2026-12-19 · Implementado
+
+El golpe directo a 0,90 m antes acertaba en vertical y fallaba en horizontal. Ahora falla en los ocho rumbos. La marcha mantiene 2,65 m/s.
+
+- **Decisión** — Conservamos la escala horizontal de 43 unidades por metro y proyectamos las huellas en 2:1.
+- **Pruebas automáticas** — Verificados alcances, colisiones, navegación, rescate y ENet local.
+- **Revisión visual** — Sin ventanas en HEADLESS.
+- **Pendiente** — Valorar el ritmo y el arco de ataque en partida.
+
 ## 0.9.0-ambiente · La perspectiva bajo la luz de la mansión · 2026-12-19 · En revisión
 
 La cámara sigue al superviviente entre dos salas. G alterna cuadrícula, materiales y ambiente para comparar el mismo encuadre.

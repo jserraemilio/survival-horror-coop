@@ -1,5 +1,15 @@
 extends Node2D
 
+# Dos centros libres pueden encerrar una esquina que corta el barrido de los pies.
+# Memorizar solo los tramos bloqueados que A* haya intentado usar en cada estado de puerta.
+class FloorGrid extends AStarGrid2D:
+	var blocked: Dictionary[Vector4i, bool] = {}
+
+	func _compute_cost(a: Vector2i, b: Vector2i) -> float:
+		if blocked.has(Vector4i(a.x, a.y, b.x, b.y)):
+			return INF
+		return Vector2(a).distance_to(Vector2(b))
+
 const CELL := 14.0
 const CLEARANCE := 10.0
 var floor_outline: PackedVector2Array
@@ -10,9 +20,7 @@ var probe := PhysicsShapeQueryParameters2D.new()
 func setup(outline: PackedVector2Array, entrance: StaticBody2D) -> void:
 	floor_outline = outline
 	door = entrance
-	var circle := CircleShape2D.new()
-	circle.radius = CLEARANCE
-	probe.shape = circle
+	probe.shape = Ground.footprint(CLEARANCE)
 	probe.collision_mask = 1
 
 func update_player_exclusions(players: Array) -> void:
@@ -31,22 +39,39 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var opened: bool = door.is_open
 	if not grids.has(opened):
 		grids[opened] = _build_grid()
-	var grid: AStarGrid2D = grids[opened]
+	var grid: FloorGrid = grids[opened]
 	var start := _nearest_cell(grid, from)
 	var finish := _nearest_cell(grid, to)
 	if not grid.region.has_point(start) or not grid.region.has_point(finish):
 		return PackedVector2Array()
-	return grid.get_point_path(start, finish, true)
+	while true:
+		var ids := grid.get_id_path(start, finish, true)
+		var path := PackedVector2Array()
+		for id in ids:
+			var point := grid.get_point_position(id)
+			if not path.is_empty() and not clear_path(path[-1], point):
+				var prev := ids[path.size() - 1]
+				var edge := Vector4i(prev.x, prev.y, id.x, id.y)
+				if grid.blocked.has(edge):
+					return path
+				grid.blocked[edge] = true
+				grid.blocked[Vector4i(id.x, id.y, prev.x, prev.y)] = true
+				break
+			path.append(point)
+		if path.size() == ids.size():
+			return path
+	return PackedVector2Array()
 
-func _build_grid() -> AStarGrid2D:
+func _build_grid() -> FloorGrid:
 	var bounds := Rect2(floor_outline[0], Vector2.ZERO)
 	for vertex in floor_outline:
 		bounds = bounds.expand(vertex)
-	var first := Vector2i((bounds.position / CELL).floor())
-	var last := Vector2i((bounds.end / CELL).ceil())
-	var grid := AStarGrid2D.new()
+	var first := Vector2i((Ground.unproject(bounds.position) / CELL).floor())
+	var last := Vector2i((Ground.unproject(bounds.end) / CELL).ceil())
+	var grid := FloorGrid.new()
 	grid.region = Rect2i(first, last - first + Vector2i.ONE)
-	grid.cell_size = Vector2.ONE * CELL
+	# AStarGrid2D calcula el coste por índices. Solo los puntos de salida se proyectan.
+	grid.cell_size = Ground.project(Vector2.ONE * CELL)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	probe.motion = Vector2.ZERO
@@ -60,7 +85,7 @@ func _build_grid() -> AStarGrid2D:
 	return grid
 
 func _nearest_cell(grid: AStarGrid2D, point: Vector2) -> Vector2i:
-	var origin := Vector2i((point / CELL).round())
+	var origin := Vector2i((Ground.unproject(point) / CELL).round())
 	var closest := grid.region.end
 	var best := INF
 	for y in range(-2, 3):
@@ -69,7 +94,7 @@ func _nearest_cell(grid: AStarGrid2D, point: Vector2) -> Vector2i:
 			if not grid.region.has_point(id) or grid.is_point_solid(id):
 				continue
 			var center := grid.get_point_position(id)
-			var distance := point.distance_squared_to(center)
+			var distance := Ground.distance(point, center)
 			if distance < best and clear_path(point, center):
 				best = distance
 				closest = id

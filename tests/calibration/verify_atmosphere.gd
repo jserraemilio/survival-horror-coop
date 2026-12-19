@@ -58,36 +58,36 @@ func place(at: Vector2, facing := Vector2.RIGHT) -> void:
 	player.reset_physics_interpolation()
 
 func measure_motion() -> void:
-	# La cámara mira a 30°. Por cada píxel en profundidad hay dos en el plano horizontal.
-	for axis in [Vector2.RIGHT, Vector2.DOWN, Vector2(1, 1).normalized(), Lab.U.normalized()]:
+	for index in 8:
+		var axis := Vector2.from_angle(index * TAU / 8)
 		var start := Lab.project(Vector2(2.2, 5.3))
 		place(start)
-		player.velocity = axis * player.SPEED
+		player.velocity = Ground.along(axis, player.SPEED)
 		for i in 20:
 			await physics_frame
 			player.apply_motion(axis, axis, 1.0 / 60)
 		var travel := player.position - start
-		var mps := (travel * Vector2(1, 2)).length() * 3 / 43
+		var mps := Ground.unproject(travel).length() * 3 / Ground.UNITS_PER_METER
 		print("Dirección ", axis, " · ", travel.length(), " px en 1/3 s · ", mps, " m/s")
-		check(absf(travel.length() * 3 - player.SPEED) < 0.1, "Velocidad proyectada")
-	for distance in [lab.creature.attack_range, player.combat.range_pixels, Navigation.CELL]:
-		print(distance, " px · horizontal / vertical en planta (m): ", distance / 43, " / ", distance * 2 / 43)
+		check(absf(mps - 114.0 / 43.0) < 0.001 and travel.normalized().dot(axis) > 0.9999,
+				"Velocidad en planta y rumbo de pantalla")
 
 func measure_attack() -> void:
 	# La criatura emite daño, pero este laboratorio no conecta la señal al combate.
 	var enemy = lab.creature
 	var spawn: Vector2 = enemy.position
 	var facing: Vector2 = enemy.facing
-	for direction in [Vector2.RIGHT, Vector2.DOWN]:
+	for index in 8:
+		var direction := Vector2.from_angle(index * TAU / 8)
 		enemy.reset_encounter(Lab.project(Vector2(2.5, 5.2)))
-		enemy.facing = direction
-		var delta: Vector2 = direction * Vector2(43, 21.5) * 0.9
+		var delta := Ground.project(direction * Ground.UNITS_PER_METER * 0.9)
+		enemy.facing = delta.normalized()
 		place(enemy.position + delta)
 		await physics_frame
 		check(enemy.can_see(player), "Objetivo despejado a 0,90 m")
 		enemy._try_hit([player])
 		print("Golpe a 0,90 m ", direction, " · ", delta.length(), " px · impacto ", enemy.landed)
-		check(enemy.landed == (direction == Vector2.DOWN), "Sesgo del alcance en pantalla")
+		check(not enemy.landed, "0,90 m queda fuera del alcance directo")
 	enemy.reset_encounter(spawn)
 	enemy.facing = facing
 
@@ -103,7 +103,7 @@ func crossing() -> void:
 	var annex := Lab.project(Vector2(-2, 5))
 	var path := nav.find_path(hall, annex)
 	print("Puntos de la ruta por el paso: ", path.size())
-	var valid := path.size() > 2 and path[-1].distance_to(annex) < 15
+	var valid := path.size() > 2 and Ground.distance(path[-1], annex) < 15
 	for i in range(1, path.size()):
 		valid = valid and nav.clear_path(path[i - 1], path[i])
 	check(not nav.clear_path(hall, annex) and valid, "Ruta entre estancias por el hueco")
@@ -114,7 +114,7 @@ func crossing() -> void:
 	for sign_x in [-1, 1]:
 		var direction := Vector2.ONE.normalized() * float(sign_x)
 		place(threshold - direction * 38)
-		for i in 44:
+		for i in 67:
 			await physics_frame
 			player.apply_motion(direction, direction, 1.0 / 60)
 		check(player.position.distance_to(threshold + direction * 39) < 3 and lab.behind == (sign_x < 0),

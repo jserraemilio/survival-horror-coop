@@ -97,7 +97,7 @@ func host_round() -> void:
 	await capture("host-rescue")
 	# Place the test in the last step of the hold while a real enemy swing lands.
 	rules.progress = rules.revive_duration - 0.005
-	enemy.position = guest.position + Vector2(0, -19)
+	enemy.position = guest.position + Ground.project(Vector2(0, -19))
 	enemy.reset_physics_interpolation()
 	enemy.facing = Vector2.DOWN
 	enemy.state = enemy.State.SWING

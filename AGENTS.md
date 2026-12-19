@@ -12,6 +12,7 @@ Proyecto personal de aprendizaje. Hablamos en español. Quien desarrolla conoce 
 ## Convenciones prácticas
 
 - El origen de cada actor son sus pies. Añade cuerpos que compartan profundidad bajo `Hall/Objects` y comprueba su orden visual desde ambos lados.
+- Usa `Ground` para proyectar la planta y medir distancias físicas entre pies. Conserva los nodos y los mensajes ENet en coordenadas proyectadas.
 - El contorno de colisión se dibuja en el suelo. El oclusor de la linterna corresponde aproximadamente a la altura de la mano. Revisa ambos al mover muebles o puertas.
 - Solo el jugador local lee el teclado y el ratón y activa su cámara. Separa la intención del jugador del estado de los objetos compartidos.
 - El inventario y los objetos del suelo cambian en el anfitrión. Mantén la reserva en las pilas y los cartuchos cargados en la instancia de la pistola. La interfaz previsualiza el arrastre y solicita operaciones sobre la revisión actual del inventario.

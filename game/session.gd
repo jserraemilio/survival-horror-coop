@@ -135,7 +135,7 @@ func _add_guest(id: int) -> void:
 		other = absent_guest
 		absent_guest = null
 	else:
-		var spawn := SECOND if local.position.distance_to(SECOND) > 24 else START
+		var spawn := SECOND if Ground.distance(local.position, SECOND) > 24 else START
 		other = hall.spawn_player(2, spawn, false)
 		if not guest_inventory.is_empty():
 			other.combat.inventory.restore(guest_inventory)
@@ -336,8 +336,9 @@ func _combat_action(actor: SurvivorPlayer, shoot: bool, reload: bool, shot_aim :
 		_host_shot.rpc_id(guest_id, actor.global_position, visual_aim, encounter)
 	hall.enemy.hear(actor.position)
 	var origin: Vector2 = actor.global_position
-	var direction := visual_aim if shot_aim.is_zero_approx() else shot_aim.normalized()
-	var ray := PhysicsRayQueryParameters2D.create(origin, origin + direction * c.range_pixels, 3, [actor.get_rid()])
+	var direction := visual_aim if shot_aim.is_zero_approx() else shot_aim
+	var end := origin + Ground.along(direction, c.shot_range)
+	var ray := PhysicsRayQueryParameters2D.create(origin, end, 3, [actor.get_rid()])
 	var hit: Dictionary = hall.get_world_2d().direct_space_state.intersect_ray(ray)
 	if hit and hit.collider == hall.enemy:
 		hall.enemy.hurt(c.shot_damage)

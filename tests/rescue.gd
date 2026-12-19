@@ -56,9 +56,9 @@ func run() -> void:
 
 	session.set_physics_process(false)
 	session.coop_started = true
-	var guest: SurvivorPlayer = hall.spawn_player(2, Vector2(0, -180), false)
+	var guest: SurvivorPlayer = hall.spawn_player(2, Vector2(0, -170), false)
 	session.other = guest
-	host.position = Vector2(0, -146)
+	host.position = Vector2(0, -150)
 	hall.door.set_open(false)
 	await physics_frame
 	session.actor_damaged(guest, guest.combat.health)
@@ -91,7 +91,7 @@ func run() -> void:
 	rules.advance(DT, host, guest, true, false)
 	check(host.aid_progress < 0.0, "Alejarse interrumpe el rescate")
 
-	host.position = Vector2(0, -146)
+	host.position = Vector2(0, -150)
 	rules.advance(DT, host, guest, false, false)
 	rules.advance(2.99, host, guest, true, false)
 	check(not guest.combat.is_active(), "Antes del plazo, el compañero sigue incapacitado")
@@ -110,8 +110,8 @@ func run() -> void:
 		"Si el rescatador cae antes de completar, los dos incapacitados pierden")
 
 	session._reset_encounter()
-	host.position = Vector2(0, -146)
-	guest.position = Vector2(0, -180)
+	host.position = Vector2(0, -150)
+	guest.position = Vector2(0, -170)
 	hall.door.set_open(true)
 	rules.rescue_window = 3.0
 	await physics_frame

@@ -21,6 +21,7 @@ signal attack_swung(at: Vector2)
 @export var show_attack_indicator := true
 
 const HIT_FLASH_TIME := 0.22
+const ATTACK_HALF_ANGLE := PI / 3.0
 const DIRECTIONS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
 const WALK_CYCLE_DISTANCE := 49.0
 const AIM_MARGIN := 2
@@ -51,9 +52,7 @@ var warning_arc: Line2D
 func _ready() -> void:
 	add_to_group("creatures")
 	var shape := CollisionShape2D.new()
-	var feet := CircleShape2D.new()
-	feet.radius = 9
-	shape.shape = feet
+	shape.shape = Ground.footprint(Ground.FEET_RADIUS)
 	add_child(shape)
 	warning_arc = Line2D.new()
 	warning_arc.width = 1.6
@@ -129,7 +128,7 @@ func show_hit() -> void:
 	_update_pose()
 
 func hear(source: Vector2) -> void:
-	if health > 0 and position.distance_to(source) < hearing_range:
+	if health > 0 and Ground.within(position, source, hearing_range, false):
 		destination = source
 		memory = memory_seconds
 		if state < State.WINDUP:
@@ -140,7 +139,8 @@ func _line_clear(actor: CharacterBody2D) -> bool:
 	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
 func can_see(actor: CharacterBody2D) -> bool:
-	return actor.get_node("Combat").is_active() and position.distance_to(actor.position) <= detection_range and _line_clear(actor)
+	return actor.get_node("Combat").is_active() \
+			and Ground.within(position, actor.position, detection_range) and _line_clear(actor)
 
 func step(delta: float, players: Array) -> void:
 	if state == State.DEAD:
@@ -154,13 +154,13 @@ func step(delta: float, players: Array) -> void:
 	var target: CharacterBody2D
 	for actor in players:
 		if is_instance_valid(actor) and can_see(actor):
-			if target == null or position.distance_to(actor.position) < position.distance_to(target.position):
+			if target == null or Ground.distance(position, actor.position) < Ground.distance(position, target.position):
 				target = actor
 	if target != null:
 		destination = target.position
 		memory = memory_seconds
 		state = State.CHASE
-		if stagger_left <= 0.0 and position.distance_to(destination) <= attack_range:
+		if stagger_left <= 0.0 and Ground.within(position, destination, attack_range):
 			state = State.WINDUP
 			facing = position.direction_to(destination)
 			attack_left = attack_windup
@@ -174,14 +174,14 @@ func step(delta: float, players: Array) -> void:
 		memory = maxf(0.0, memory - delta)
 		state = State.INVESTIGATE if memory > 0.0 else State.IDLE
 
-	if state == State.IDLE or stagger_left > 0.0 or position.distance_to(destination) < 5.0:
+	if state == State.IDLE or stagger_left > 0.0 or Ground.distance(position, destination) < 5.0:
 		velocity = Vector2.ZERO
 	else:
-		velocity = _route_direction(delta, players) * speed
+		velocity = Ground.along(_route_direction(delta, players), speed)
 		if not velocity.is_zero_approx():
 			facing = velocity.normalized()
-	move_and_slide()
-	_track_stride(get_position_delta().length())
+	var travel := Ground.move(self, delta)
+	_track_stride(Ground.unproject(travel).length())
 
 func _route_direction(delta: float, players: Array) -> Vector2:
 	navigation.update_player_exclusions(players)
@@ -195,7 +195,7 @@ func _route_direction(delta: float, players: Array) -> Vector2:
 		replan_left = 0.30
 	for i in range(route.size() - 1, -1, -1):
 		var point := route[i]
-		if position.distance_to(point) > 4.0 and navigation.clear_path(position, point):
+		if Ground.distance(position, point) > 4.0 and navigation.clear_path(position, point):
 			route = route.slice(i)
 			return position.direction_to(point)
 	# If the forward path is blocked, wait for the next replan or for the door to open.
@@ -210,8 +210,8 @@ func _step_attack(delta: float, players: Array) -> void:
 				attack_left = attack_active
 				attack_swung.emit(position)
 		State.SWING:
-			velocity = facing * lunge_speed
-			move_and_slide()
+			velocity = Ground.along(facing, lunge_speed)
+			Ground.move(self, delta)
 			if not landed:
 				_try_hit(players)
 			if attack_left <= 0.0:
@@ -225,13 +225,19 @@ func _step_attack(delta: float, players: Array) -> void:
 
 func _try_hit(players: Array) -> void:
 	var victim: CharacterBody2D
+	var forward := Ground.unproject(facing).normalized()
+	var nearest := INF
 	for actor in players:
 		if not is_instance_valid(actor) or not actor.get_node("Combat").is_active():
 			continue
-		var offset: Vector2 = actor.position - position
-		if offset.length() <= attack_range and facing.dot(offset.normalized()) >= 0.50 and _line_clear(actor):
-			if victim == null or offset.length_squared() < position.distance_squared_to(victim.position):
-				victim = actor
+		var offset := Ground.unproject(actor.position - position)
+		var distance := offset.length()
+		if not Ground.in_range(distance, attack_range) or distance >= nearest:
+			continue
+		var angle := absf(forward.angle_to(offset))
+		if Ground.in_range(angle, ATTACK_HALF_ANGLE) and _line_clear(actor):
+			victim = actor
+			nearest = distance
 	if victim == null:
 		return
 	landed = true
@@ -239,7 +245,7 @@ func _try_hit(players: Array) -> void:
 
 func accept_snapshot(at: Vector2, hp: int, pose: int, direction: Vector2, phase: float) -> void:
 	replica_target = at
-	if position.distance_to(at) > 70.0:
+	if Ground.distance(position, at) > 70.0:
 		position = at
 		reset_physics_interpolation()
 	health = hp
@@ -251,7 +257,7 @@ func accept_snapshot(at: Vector2, hp: int, pose: int, direction: Vector2, phase:
 func follow_snapshot(delta: float) -> void:
 	var previous := position
 	position = position.lerp(replica_target, 1.0 - exp(-27.0 * delta))
-	_track_stride(position.distance_to(previous))
+	_track_stride(Ground.distance(position, previous))
 
 func _track_stride(distance: float) -> void:
 	walking = distance > 0.05 and (state == State.CHASE or state == State.INVESTIGATE)
@@ -328,9 +334,9 @@ func _update_warning_arc() -> void:
 	if not warning_arc.visible:
 		return
 	warning_arc.default_color = Color("e6ad76d9") if state == State.WINDUP else Color("ba6047d9")
-	var angle := Vector2(facing.x, facing.y / 0.62).angle()
+	var angle := Ground.unproject(facing).angle()
 	var points := PackedVector2Array()
-	for i in 12:
-		var ray := Vector2.from_angle(angle + lerpf(-0.88, 0.88, float(i) / 11))
-		points.append(ray * Vector2(attack_range, attack_range * 0.62))
+	for i in range(-6, 7):
+		var ray := Vector2.from_angle(angle + ATTACK_HALF_ANGLE * i / 6.0)
+		points.append(Ground.project(ray * attack_range))
 	warning_arc.points = points

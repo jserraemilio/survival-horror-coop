@@ -47,7 +47,7 @@ func run() -> void:
 func host() -> void:
 	# Leave the door open and the host's torch off before the first join.
 	hall.door.locked = false
-	actor.position = Vector2(-40, -132)
+	actor.position = Vector2(-36, -139)
 	actor.face(Vector2.DOWN)
 	actor.controls.emit(Vector2.ZERO, Vector2.DOWN, true, true)
 	check(hall.door.is_open, "Puerta abierta antes de conectar")
@@ -74,9 +74,12 @@ func host() -> void:
 			while session.joined and session.other.torch.visible:
 				await physics_frame
 			check(session.joined and session.other.direction.x < -0.9, "Orientación y luz del invitado")
+			var peak := Vector2.ZERO
 			while session.joined and hall.door.is_open:
+				peak = peak.max(session.other.velocity.abs())
 				await physics_frame
-			check(session.joined and session.other.position.y < -185, "El invitado cruzó y cerró")
+			check(peak.is_equal_approx(Vector2(114, 57)), "El anfitrión aplica la misma velocidad física a J2 en ambos ejes")
+			check(session.joined and session.other.position.y < -175, "El invitado cruzó y cerró")
 			actor.controls.emit(Vector2.DOWN, Vector2.DOWN, true, false)
 			for i in 12:
 				await physics_frame
@@ -118,16 +121,16 @@ func guest() -> void:
 	actor.controls.emit(Vector2.ZERO, Vector2.LEFT, false, true)
 	await wait_ticks(12)
 	check(hall.door.is_open and hall.door.occupied(), "Umbral protegido")
-	await walk_until(Vector2.UP, -185)
+	await walk_until(Vector2.UP, -180)
 	actor.controls.emit(Vector2.ZERO, Vector2.LEFT, false, true)
 	await wait_ticks(30)
 	check(not hall.door.is_open and session.other.torch.visible, "Cierre y luz replicados")
-	check(session.other.position.y > -120, "Movimiento replicado del anfitrión")
+	check(session.other.position.y > -135, "Movimiento replicado del anfitrión")
 	session.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 
 
 func walk_until(direction: Vector2, goal: float) -> void:
-	for i in 150:
+	for i in 210:
 		var distance: float = actor.target.x if direction.x else actor.target.y
 		if distance < goal + 5:
 			break
@@ -135,4 +138,4 @@ func walk_until(direction: Vector2, goal: float) -> void:
 		await physics_frame
 	actor.controls.emit(Vector2.ZERO, Vector2.LEFT, false, false)
 	await wait_ticks(18)
-	check(actor.position.distance_to(actor.target) < 1, "Movimiento estabilizado")
+	check(Ground.distance(actor.position, actor.target) < 1, "Movimiento estabilizado")

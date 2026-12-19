@@ -54,11 +54,12 @@ func run() -> void:
 		check(hit != null and hit.get_collider() == door, "Colisión con hoja " + side)
 	player.position = Vector2(44.8, 105)
 	player.velocity = Vector2.ZERO
-	for tick in 32:
+	for tick in 42:
 		await physics_frame
 		player.apply_motion(Vector2.DOWN, Vector2.RIGHT, 1.0/60)
-	print("Posición: ", player.position, " hits ", player.get_slide_collision_count())
-	check(player.position.y > 119 and player.position.y < 134 and player.get_slide_collision_count() > 0,
+	var contact := player.move_and_collide(Vector2.DOWN, true)
+	check(contact != null and contact.get_collider() == room.get_node("Objects/Table")
+			and absf(player.position.y - (140.8 - Ground.FEET_RADIUS / 2)) < 0.3,
 			"Movimiento y detención contra la mesa")
 	player.reset_encounter(spawn, Vector2.RIGHT)
 	room.set_light(false)
@@ -77,7 +78,7 @@ func run() -> void:
 	var start := Vector2(-10, 165)
 	var finish := Vector2(150, 165)
 	var path := nav.find_path(start, finish)
-	check(not nav.clear_path(start, finish) and path.size() > 2 and path[-1].distance_to(finish) < 14,
+	check(not nav.clear_path(start, finish) and path.size() > 2 and Ground.distance(path[-1], finish) < 14,
 			"Ruta de navegación alrededor de la mesa")
 	if "--capture" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless":
 		await compare()

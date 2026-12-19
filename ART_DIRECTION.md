@@ -17,7 +17,7 @@ Los dos supervivientes tienen proporciones adultas, ropa práctica y posturas te
 - Maderas pardas, empapelado sucio, granates apagados y latón envejecido. Reservar los tonos fríos para la oscuridad y la luz exterior.
 - De Holstin interesa el volumen del píxel iluminado, de Darkwood la incertidumbre fuera del haz y de Project Zomboid la lectura espacial de los objetos. Crear diseños originales.
 
-## Calibración geométrica · proyección 2:1 aprobada provisionalmente
+## Calibración geométrica · proyección 2:1 aprobada
 
 La [sala independiente](tests/calibration/room.tscn) estudia cómo comparten ejes los cerramientos, el pavimento y los muebles en [Project Zomboid](https://projectzomboid.com/blog/content/uploads/2023/06/Hong-1024x469.png). De [Holstin](https://cdn.htmr.kr/uploads/news/03_2023-09-04-123922_myqp.jpg) interesa la separación de planos por luz y valor. El concepto original orienta la atmósfera. Las capturas externas y sus URL se guardan localmente en `references/external/`, fuera del juego y del repositorio.
 
@@ -26,9 +26,9 @@ La [sala independiente](tests/calibration/room.tscn) estudia cómo comparten eje
 - En `tools/draw.mjs`, las juntas del suelo usan `x + 2y` y `2y − x`. Las paredes laterales y las caras del cuadro, ventana y reloj comparten pendientes ±½ gracias a `face` de `tools/pixels.mjs`. Esta función inclina columnas, pero deja en manos del dibujante el espesor, el tamaño y el encuentro entre caras.
 - El fondo se aplana en y = −160. La puerta de 65 × 95 px y su marco miran al frente. Al abrir, la hoja se comprime horizontalmente. La alfombra usa un rectángulo de pantalla con motivos escalados por 1,65. Las baldosas del umbral son rombos y las de `back_room.gd` son cuadrados de pantalla. El cambio de orientación rompe la continuidad al cruzar.
 - La elipse de la mesa redonda (45 × 22 de radios) es razonable. Las patas, los laterales de los muebles y las colisiones de `hall.gd` se trazaron por separado. El desplazamiento de −41 px de los oclusores es coherente con la mano, aunque incluso un mueble bajo puede cortar el haz. Las sombras de contacto son estilizaciones.
-- La cámara de Godot traslada una imagen ya proyectada. Movimiento, radios de pies, disparos y la rejilla AStar de 14 px trabajan en coordenadas de pantalla. La misma distancia en píxeles puede representar distancias distintas en planta. Esta prueba conserva esa física. Las ocho vistas de los personajes corresponden a direcciones de pantalla, con corrección de la elevación en el exportador.
+- La cámara de Godot traslada una imagen ya proyectada. Desde 0.9.1, [Ground](game/ground.gd) mide el suelo antes de proyectarlo. El arco de ataque sigue la misma proyección que las huellas. Las ocho vistas de los personajes corresponden a direcciones de pantalla, con corrección de la elevación en el exportador.
 
-### Convención ensayada
+### Convención aprobada
 
 Una única proyección ortográfica para los puntos de suelo y los vértices elevados. Para u, v en baldosas y z en metros, en píxeles lógicos y con Y hacia abajo,
 
@@ -43,7 +43,7 @@ y = 16 (u + v) − 43 cos(30°) z
 - Ordenar por Y en los pies y en el centro de apoyo de los muebles exentos. La estantería adosada usa su extremo posterior. Los muros del fondo se dibujan detrás y los próximos se recortan conservando colisión y sombra. Evaluar por tramos cualquier pared larga transitable por ambos lados antes de ampliar el mapa.
 - El oclusor repite la huella a la altura de la mano (≈1,10 m) solo si el volumen alcanza ese plano. La mesa y las sillas bloquean el paso y dejan pasar el haz. Es una aproximación 2D con una altura de prueba.
 
-### Segunda prueba de perspectiva · pendiente de valoración
+### Sala con seguimiento · base artística aprobada
 
 La [variante con seguimiento](tests/calibration/atmosphere.tscn) hereda la proyección y las huellas de la sala neutra. Añade un anexo de 4 × 5 baldosas al otro lado de la puerta izquierda. Las tablas mantienen el mismo origen a ambos lados del umbral. El tabique baja al cruzar el plano medio de la pared con los pies. Mantiene sus colisiones y los oclusores laterales. El carácter abierto del paso y el recorte son específicos de esta prueba local.
 

@@ -10,6 +10,18 @@
 <main>
   <div class="mast"><span>Survival Horror Coop</span><a href="../CHANGELOG.md">Changelog ↗</a></div>
   <h1>Diario de desarrollo</h1>
+  <article id="v0.9.1">
+  <header><span>v0.9.1</span><time datetime="2026-12-19">19 de diciembre de 2026</time><b>Implementado</b></header>
+  <h2>La misma distancia en ocho direcciones</h2>
+  <div class="entry">
+    <div><p>El golpe directo a 0,90 m antes acertaba en vertical y fallaba en horizontal. Ahora falla en los ocho rumbos. La marcha mantiene 2,65 m/s.</p><dl>
+      <dt>Decisión</dt><dd>Conservamos la escala horizontal de 43 unidades por metro y proyectamos las huellas en 2:1.</dd>
+      <dt>Pruebas automáticas</dt><dd>Verificados alcances, colisiones, navegación, rescate y ENet local.</dd>
+      <dt>Revisión visual</dt><dd>Sin ventanas en HEADLESS.</dd>
+      <dt>Pendiente</dt><dd>Valorar el ritmo y el arco de ataque en partida.</dd>
+    </dl></div>
+  </div>
+</article>
   <article id="v0.9.0-ambiente">
   <header><span>v0.9.0-ambiente</span><time datetime="2026-12-19">19 de diciembre de 2026</time><b>En revisión</b></header>
   <h2>La perspectiva bajo la luz de la mansión</h2>

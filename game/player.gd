@@ -22,6 +22,7 @@ var aid_progress := -1.0
 
 
 func _ready() -> void:
+	$Feet.shape = Ground.footprint(Ground.FEET_RADIUS)
 	$Camera.enabled = is_local
 	update_pose(Vector2.ZERO)
 	reset_physics_interpolation()
@@ -72,17 +73,18 @@ func apply_motion(movement: Vector2, aim: Vector2, delta: float) -> void:
 		velocity = Vector2.ZERO
 		update_pose(Vector2.ZERO)
 		return
-	velocity = velocity.move_toward(movement.limit_length() * SPEED, ACCELERATION * delta)
-	move_and_slide()
+	var desired := Ground.unproject(movement).normalized() * minf(movement.length(), 1.0) * SPEED
+	velocity = Ground.project(Ground.unproject(velocity).move_toward(desired, ACCELERATION * delta))
+	var travel := Ground.move(self, delta)
 	if aid_progress < 0.0:
 		face(aim)
-	update_pose(get_position_delta())
+	update_pose(travel)
 
 
 func follow_snapshot(delta: float) -> void:
 	var before := position
 	position = position.lerp(target, 1.0 - exp(-32.0 * delta))
-	if position.distance_squared_to(target) < 0.01:
+	if Ground.distance(position, target) < 0.1:
 		position = target
 	update_pose(position - before)
 
@@ -91,7 +93,7 @@ func update_pose(travel: Vector2) -> void:
 	var armed: bool = combat.inventory.equipped != 0 if replica_armed == null else replica_armed
 	var reload: float = replica_reload if replicated_combat else combat.reload_progress()
 	if not body.show_survival_pose(combat.life_state, combat.life_age, combat.from_down,
-			aid_progress, direction, travel.length_squared() > 0.0025):
+			aid_progress, direction, Ground.unproject(travel).length() > 0.05):
 		body.update_pose(travel, direction, armed, visual_aiming and armed, reload, combat.is_active())
 
 func set_life(next: PlayerCombat.Life, remaining := 0.0) -> void:

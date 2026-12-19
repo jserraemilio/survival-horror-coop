@@ -25,7 +25,7 @@ func can_revive(actor: SurvivorPlayer, companion: SurvivorPlayer) -> bool:
 		return false
 	if companion.combat.life_state != PlayerCombat.Life.INCAPACITATED or companion.combat.rescue_left <= 0.0:
 		return false
-	if actor.global_position.distance_to(companion.global_position) > revive_reach:
+	if not Ground.within(actor.global_position, companion.global_position, revive_reach):
 		return false
 	var ray := PhysicsRayQueryParameters2D.create(actor.global_position, companion.global_position,
 			1, [actor.get_rid(), companion.get_rid()])

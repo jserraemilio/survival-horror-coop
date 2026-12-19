@@ -63,15 +63,15 @@ func highlight(id: int) -> void:
 			marker.queue_redraw()
 
 func accessible(actor: CharacterBody2D, row: Dictionary) -> bool:
-	return actor.position.distance_squared_to(row.at) <= REACH * REACH and _clear_line(actor, row.at)
+	return Ground.within(actor.position, row.at, REACH) and _clear_line(actor, row.at)
 
 func nearest(actor: CharacterBody2D) -> int:
-	var best := REACH * REACH
+	var best := REACH
 	var result := 0
 	for id in rows:
 		var row: Dictionary = rows[id]
-		var distance := actor.position.distance_squared_to(row.at)
-		if distance <= best and _clear_line(actor, row.at):
+		var distance := Ground.distance(actor.position, row.at)
+		if Ground.in_range(distance, best) and _clear_line(actor, row.at):
 			best = distance
 			result = id
 	return result
@@ -98,16 +98,15 @@ func collect(actor: CharacterBody2D, id: int) -> Dictionary:
 	return {"taken": taken, "message": "Recogido: %s." % CATALOG.get_item(row.kind).title}
 
 func drop_position(actor: CharacterBody2D) -> Vector2:
-	var circle := CircleShape2D.new()
-	circle.radius = 9.0
+	var facing := Ground.unproject(actor.direction).normalized()
 	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = circle
+	query.shape = Ground.footprint(Ground.FEET_RADIUS)
 	query.exclude = [actor.get_rid()]
 	query.collision_mask = 3
 	var space := hall.get_world_2d().direct_space_state
 	for distance in [24.0, 34.0]:
 		for angle in [0.0, PI / 4.0, -PI / 4.0, PI / 2.0, -PI / 2.0, PI, 3.0 * PI / 4.0, -3.0 * PI / 4.0]:
-			var at: Vector2 = actor.position + actor.direction.rotated(angle) * float(distance)
+			var at: Vector2 = actor.position + Ground.project(facing.rotated(angle) * float(distance))
 			if not Geometry2D.is_point_in_polygon(at, PackedVector2Array(hall.OUTLINE)) or not _clear_line(actor, at):
 				continue
 			query.transform = Transform2D(0.0, at)
@@ -115,7 +114,7 @@ func drop_position(actor: CharacterBody2D) -> Vector2:
 				continue
 			var overlap := false
 			for row in rows.values():
-				if at.distance_squared_to(row.at) < 18.0 * 18.0:
+				if Ground.distance(at, row.at) < Ground.FEET_RADIUS * 2.0:
 					overlap = true
 					break
 			if not overlap:

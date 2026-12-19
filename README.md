@@ -91,17 +91,28 @@ La [prueba de ambiente](tests/calibration/verify_atmosphere.gd) se ejecuta con `
 
 ### Prueba inicial con cámara fija
 
-Ejecuta `.\play.bat res://tests/calibration/room.tscn` desde la raíz o abre la escena con F6 en Godot. Usa WASD, ratón, botón derecho para apuntar y F para alternar entre luz neutra y linterna. La cámara encuadra toda la sala. El infectado permanece en reposo y las puertas cerradas. Esta prueba no inicia combate ni sesión de red. El menú sigue abriendo el vestíbulo de la v0.9.0.
+Ejecuta `.\play.bat res://tests/calibration/room.tscn` desde la raíz o abre la escena con F6 en Godot. Usa WASD, ratón, botón derecho para apuntar y F para alternar entre luz neutra y linterna. La cámara encuadra toda la sala. El infectado permanece en reposo y las puertas cerradas. Esta prueba no inicia combate ni sesión de red. El menú sigue abriendo el vestíbulo jugable.
 
 Con los recursos importados, ejecuta `& $godot --path . --headless --fixed-fps 60 --script res://tests/calibration/verify.gd`. Para la comparación gráfica autorizada, quita `--headless` y añade `-- --capture` al final. Las dos vistas quedan en `.godot/original-hall.png` y `.godot/calibration.png`. La prueba también mide profundidad y sombra.
 
-Si tienes Blender, puedes verificar la [proyección propuesta](ART_DIRECTION.md) sin renderizar atlas con `blender -b --factory-startup --offline-mode --python-exit-code 1 --python tests/calibration/check_camera.py`.
+Si tienes Blender, puedes verificar la [proyección aprobada](ART_DIRECTION.md) sin renderizar atlas con `blender -b --factory-startup --offline-mode --python-exit-code 1 --python tests/calibration/check_camera.py`.
+
+## Distancias y habitaciones
+
+[Ground](game/ground.gd) usa 43 unidades de planta por metro. Para una posición o un desplazamiento, `Ground.project(p)` devuelve píxeles lógicos y `Ground.unproject(p)` recupera la planta. Para situar baldosas usa `Ground.TILES * Vector2(u, v)`. La altura se añade aparte con `Ground.UP_PER_METER`.
+
+- Conserva las posiciones de los pies, las velocidades de los nodos y los mensajes ENet en coordenadas proyectadas. El anfitrión resuelve el movimiento. La réplica interpola las posiciones recibidas.
+- Usa `Ground.distance(a, b)` y `Ground.within(a, b, alcance)` entre puntos proyectados. Para avanzar o lanzar un rayo según un rumbo de pantalla usa `Ground.along(rumbo, longitud)`. Los alcances del inspector están en unidades de planta.
+- Godot barre polígonos de 32 lados que aproximan las huellas circulares proyectadas. `Ground.move` resuelve el deslizamiento en planta. A* usa celdas de 14 × 14 unidades, proyectadas a 14 × 7 px, y comprueba los tramos contra los obstáculos.
+
+La [comparativa de distancias](GAME_DESIGN.md#distancias-en-planta--091) recoge la calibración anterior y la actual.
 
 ## Verificar cambios
 
 Tras importar los recursos, ejecuta las pruebas desde la misma terminal. Comprueba que cada proceso termina con código 0 y que los registros del anfitrión y del invitado están libres de errores.
 
 ```powershell
+& $godot --path . --headless --fixed-fps 60 --script res://tests/ground.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/check.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/combat.gd
 & $godot --path . --headless --fixed-fps 60 --script res://tests/aim.gd
