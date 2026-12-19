@@ -2,6 +2,17 @@
 
 <!-- Generado a partir de devlog/entries.json -->
 
+## 0.9.0-calibracion · Una cuadrícula para medir la perspectiva · 2026-12-19 · En revisión
+
+Una sala independiente permite comparar los dos actores con puertas, ventana y muebles bajo luz neutra.
+
+- **Decisión** — La cámara de Blender coincide con la proyección 2:1. Conservamos ambos atlas y el vestíbulo jugable.
+- **Pruebas automáticas** — Verificados pivotes, colisiones, ruta, movimiento y apuntado.
+- **Revisión visual** — Comparadas ambas escenas y medidas la sombra de la estantería y la profundidad de la mesa.
+- **Pendiente** — Aprobar las proporciones antes de ampliar la mansión.
+
+[Captura del juego](devlog/calibracion-09.png)
+
 ## 0.9.0 · Cuarenta segundos para rescatar · 2026-12-17 · Jugable
 
 El compañero incapacitado puede volver con un cuarto de vida tras mantener E tres segundos. Las nuevas poses y la barra muestran el rescate en ambas vistas.

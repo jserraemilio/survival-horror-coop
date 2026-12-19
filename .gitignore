@@ -38,3 +38,6 @@ devlog/**/*.mov
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Capturas de estudio locales
+/references/external/

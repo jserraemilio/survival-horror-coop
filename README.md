@@ -77,6 +77,14 @@ La pareja local usa solo `127.0.0.1`. Para probar entre dos equipos de una red d
 
 ENet usa UDP 27841. Puedes añadir `--port=27900` después del rol en ambos equipos. El modo `--host` escucha en las interfaces de red y admite un invitado sin autenticación. No hay servidor de encuentro, retransmisión ni gestión de NAT. Hasta ahora solo se ha validado en un ordenador.
 
+## Sala de calibración independiente
+
+Ejecuta `.\play.bat res://tests/calibration/room.tscn` desde la raíz o abre la escena con F6 en Godot. Usa WASD, ratón, botón derecho para apuntar y F para alternar entre luz neutra y linterna. La cámara encuadra toda la sala. El infectado permanece en reposo y las puertas cerradas. Esta prueba no inicia combate ni sesión de red. El menú sigue abriendo el vestíbulo de la v0.9.0.
+
+Con los recursos importados, ejecuta `& $godot --path . --headless --fixed-fps 60 --script res://tests/calibration/verify.gd`. Para la comparación gráfica autorizada, quita `--headless` y añade `-- --capture` al final. Las dos vistas quedan en `.godot/original-hall.png` y `.godot/calibration.png`. La prueba también mide profundidad y sombra.
+
+Si tienes Blender, puedes verificar la [proyección propuesta](ART_DIRECTION.md) sin renderizar atlas con `blender -b --factory-startup --offline-mode --python-exit-code 1 --python tests/calibration/check_camera.py`.
+
 ## Verificar cambios
 
 Tras importar los recursos, ejecuta las pruebas desde la misma terminal. Comprueba que cada proceso termina con código 0 y que los registros del anfitrión y del invitado están libres de errores.

@@ -17,7 +17,33 @@ Los dos supervivientes tienen proporciones adultas, ropa práctica y posturas te
 - Maderas pardas, empapelado sucio, granates apagados y latón envejecido. Reservar los tonos fríos para la oscuridad y la luz exterior.
 - De Holstin interesa el volumen del píxel iluminado, de Darkwood la incertidumbre fuera del haz y de Project Zomboid la lectura espacial de los objetos. Crear diseños originales.
 
-## Solución provisional
+## Calibración geométrica · propuesta pendiente de aprobación
+
+La [sala independiente](tests/calibration/room.tscn) estudia cómo comparten ejes los cerramientos, el pavimento y los muebles en [Project Zomboid](https://projectzomboid.com/blog/content/uploads/2023/06/Hong-1024x469.png). De [Holstin](https://cdn.htmr.kr/uploads/news/03_2023-09-04-123922_myqp.jpg) interesa la separación de planos por luz y valor. El concepto original orienta la atmósfera. Las capturas externas y sus URL se guardan localmente en `references/external/`, fuera del juego y del repositorio.
+
+### Diagnóstico del vestíbulo
+
+- En `tools/draw.mjs`, las juntas del suelo usan `x + 2y` y `2y − x`. Las paredes laterales y las caras del cuadro, ventana y reloj comparten pendientes ±½ gracias a `face` de `tools/pixels.mjs`. Esta función inclina columnas, pero deja en manos del dibujante el espesor, el tamaño y el encuentro entre caras.
+- El fondo se aplana en y = −160. La puerta de 65 × 95 px y su marco miran al frente. Al abrir, la hoja se comprime horizontalmente. La alfombra usa un rectángulo de pantalla con motivos escalados por 1,65. Las baldosas del umbral son rombos y las de `back_room.gd` son cuadrados de pantalla. El cambio de orientación rompe la continuidad al cruzar.
+- La elipse de la mesa redonda (45 × 22 de radios) es razonable. Las patas, los laterales de los muebles y las colisiones de `hall.gd` se trazaron por separado. El desplazamiento de −41 px de los oclusores es coherente con la mano, aunque incluso un mueble bajo puede cortar el haz. Las sombras de contacto son estilizaciones.
+- La cámara de Godot traslada una imagen ya proyectada. Movimiento, radios de pies, disparos y la rejilla AStar de 14 px trabajan en coordenadas de pantalla. La misma distancia en píxeles puede representar distancias distintas en planta. Esta prueba conserva esa física. Las ocho vistas de los personajes corresponden a direcciones de pantalla, con corrección de la elevación en el exportador.
+
+### Convención ensayada
+
+Una única proyección ortográfica para los puntos de suelo y los vértices elevados. Para u, v en baldosas y z en metros, en píxeles lógicos y con Y hacia abajo,
+
+```text
+x = 32 (u − v)
+y = 16 (u + v) − 43 cos(30°) z
+```
+
+- U avanza (32, 16), V avanza (−32, 16). Una baldosa mide 64 × 32 px y su lado real mide 32√2 / 43 ≈ 1,052 m. Un metro vertical ocupa 37,239 px. Mantener decimales hasta rasterizar.
+- Cámara ortográfica a 30° sobre el suelo, bisectriz a 45° de los dos ejes. En el exportador de Blender se mira desde −Y hacia +Y, con Z vertical. En ese sistema U y V corresponden a (32, −32, 0) / 43 y (−32, −32, 0) / 43 metros. Los personajes giran en la escena. Los pivotes de 96 y 160 px siguen en (48, 76) y (80, 108).
+- Muros de 2,80 m de alto y 3/16 de baldosa de espesor (≈20 cm). Hoja de 1,25 baldosas por 2,15 m. Tablero a 78 cm, asiento a 49 cm y estantería de 2,12 m. Para orientar muebles usar giros de 90° en planta y proyectar después. Cada cara vertical comparte la base con su huella.
+- Ordenar por Y en los pies y en el centro de apoyo de los muebles exentos. La estantería adosada usa su extremo posterior. Los muros del fondo se dibujan detrás y los próximos se recortan conservando colisión y sombra. Evaluar por tramos cualquier pared larga transitable por ambos lados antes de ampliar el mapa.
+- El oclusor repite la huella a la altura de la mano (≈1,10 m) solo si el volumen alcanza ese plano. La mesa y las sillas bloquean el paso y dejan pasar el haz. Es una aproximación 2D con una altura de prueba.
+
+## Solución provisional del vestíbulo jugable
 
 La escena usa una base lógica de 768 × 432 y se dibuja a resolución de ventana con vecino más cercano. La cámara sigue la física interpolada, sin redondear a píxeles lógicos ni añadir retardo. Las luces ambientales parpadean de forma leve y la linterna proyecta sombras 2D.
 

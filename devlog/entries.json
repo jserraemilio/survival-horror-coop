@@ -185,5 +185,18 @@
     "pending": "Valorar el margen de rescate durante un recorrido cooperativo.",
     "image": "reanimacion-09.png",
     "alt": "La vista del invitado muestra la barra ámbar mientras reanima al anfitrión arrodillado en el vestíbulo."
+  },
+  {
+    "version": "0.9.0-calibracion",
+    "date": "2026-12-19",
+    "status": "En revisión",
+    "title": "Una cuadrícula para medir la perspectiva",
+    "text": "Una sala independiente permite comparar los dos actores con puertas, ventana y muebles bajo luz neutra.",
+    "decision": "La cámara de Blender coincide con la proyección 2:1. Conservamos ambos atlas y el vestíbulo jugable.",
+    "auto": "Verificados pivotes, colisiones, ruta, movimiento y apuntado.",
+    "visual": "Comparadas ambas escenas y medidas la sombra de la estantería y la profundidad de la mesa.",
+    "pending": "Aprobar las proporciones antes de ampliar la mansión.",
+    "image": "calibracion-09.png",
+    "alt": "Sala de prueba con suelo cuadriculado, puertas en dos ejes y los dos personajes junto a la mesa."
   }
 ]
